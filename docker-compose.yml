@@ -1,0 +1,153 @@
+services:
+  netra-db:
+    image: timescale/timescaledb:latest-pg17
+    container_name: netra-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-netra}
+      POSTGRES_USER: ${DB_USERNAME:-netra}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret_password}
+      TZ: ${APP_TIMEZONE:-Asia/Bangkok}
+    ports:
+      - "${DB_FORWARD_PORT:-5432}:5432"
+    volumes:
+      - netra_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-netra} -d ${DB_DATABASE:-netra}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - netra-net
+
+  netra-redis:
+    image: redis:7-alpine
+    container_name: netra-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_FORWARD_PORT:-6379}:6379"
+    volumes:
+      - netra_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - netra-net
+
+  netra-web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: netra-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      CONTAINER_ROLE: web
+      DB_HOST: netra-db
+      REDIS_HOST: netra-redis
+    ports:
+      - "8000:8000"
+    depends_on:
+      netra-db:
+        condition: service_healthy
+      netra-redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/up || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - netra-net
+
+  netra-reverb:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: netra-reverb
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      CONTAINER_ROLE: reverb
+      DB_HOST: netra-db
+      REDIS_HOST: netra-redis
+    ports:
+      - "${REVERB_PORT:-8080}:8080"
+    depends_on:
+      netra-web:
+        condition: service_healthy
+      netra-redis:
+        condition: service_healthy
+    networks:
+      - netra-net
+
+  netra-queue:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: netra-queue
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      CONTAINER_ROLE: queue
+      DB_HOST: netra-db
+      REDIS_HOST: netra-redis
+    depends_on:
+      netra-web:
+        condition: service_healthy
+      netra-redis:
+        condition: service_healthy
+    networks:
+      - netra-net
+
+  netra-poller:
+    build:
+      context: ./poller
+      dockerfile: Dockerfile
+    container_name: netra-poller
+    restart: unless-stopped
+    cap_add:
+      - NET_RAW
+    sysctls:
+      - net.ipv4.ping_group_range=0 2147483647
+    env_file:
+      - .env
+    environment:
+      POLLER_API_URL: ${POLLER_API_URL:-http://netra-web:8000/api/internal/poller/targets}
+      NETRA_POLLER_TOKEN: ${NETRA_POLLER_TOKEN}
+      DB_HOST: netra-db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE:-netra}
+      DB_USERNAME: ${DB_USERNAME:-netra}
+      DB_PASSWORD: ${DB_PASSWORD:-secret_password}
+      REDIS_HOST: netra-redis
+      REDIS_PORT: 6379
+      REDIS_PREFIX: ${REDIS_PREFIX:-netra:}
+      POLLER_POLL_INTERVAL: ${POLLER_POLL_INTERVAL:-60s}
+      POLLER_TOPOLOGY_INTERVAL: ${POLLER_TOPOLOGY_INTERVAL:-300s}
+      POLLER_CONFIG_REFRESH_INTERVAL: ${POLLER_CONFIG_REFRESH_INTERVAL:-120s}
+      POLLER_WORKER_CONCURRENCY: ${POLLER_WORKER_CONCURRENCY:-15}
+      TZ: ${APP_TIMEZONE:-Asia/Bangkok}
+    depends_on:
+      netra-db:
+        condition: service_healthy
+      netra-redis:
+        condition: service_healthy
+      netra-web:
+        condition: service_healthy
+    networks:
+      - netra-net
+
+networks:
+  netra-net:
+    driver: bridge
+
+volumes:
+  netra_pgdata:
+  netra_redisdata:

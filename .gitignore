@@ -1,0 +1,40 @@
+# Environment files
+.env
+.env.backup
+.env.production
+web/.env
+web/.env.testing
+
+# Local reference screenshots
+Screenshot*.png
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Laravel Web
+/web/vendor/
+/web/node_modules/
+/web/public/build/
+/web/public/hot
+/web/database/*.sqlite
+/web/database/*.sqlite-journal
+/web/storage/*.key
+/web/storage/logs/*.log
+/web/storage/framework/cache/data/*
+!/web/storage/framework/cache/data/.gitignore
+/web/storage/framework/sessions/*
+!/web/storage/framework/sessions/.gitignore
+/web/storage/framework/views/*
+!/web/storage/framework/views/.gitignore
+/web/bootstrap/cache/*.php
+!/web/bootstrap/cache/.gitignore
+/web/.phpunit.result.cache
+
+# Go Poller
+/poller/bin/
+/poller/netra-poller
+/poller/netra-poller.exe
+/poller/coverage.out
