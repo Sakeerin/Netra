@@ -3,13 +3,14 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\TopologyController;
 use App\Models\Alert;
 use App\Models\Device;
 use App\Models\TopologyLink;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::redirect('/', '/devices');
+Route::redirect('/', '/topology');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -28,19 +29,12 @@ Route::middleware('auth')->group(function () {
     Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
     Route::post('/devices/test-snmp', [DeviceController::class, 'testConnection'])->name('devices.test-snmp');
 
-    // Phase 2 & 3 Preview Routes (Sidebar navigation ready)
-    Route::get('/topology', function () {
-        return Inertia::render('PlaceholderPhase', [
-            'title' => 'Network Diagram (Auto-Topology)',
-            'phase' => 'Phase 2',
-            'description' => 'Interactive Vue Flow + ELK.js NOC Topology Canvas พร้อมแสดงลิงก์จาก LLDP/CDP และ MAC+ARP',
-            'stats' => [
-                'devices' => Device::count(),
-                'links' => TopologyLink::count(),
-            ],
-        ]);
-    })->name('topology.index');
+    // Phase 2 Core: Interactive Auto-Topology Network Diagram & Shared Layout API
+    Route::get('/topology', [TopologyController::class, 'index'])->name('topology.index');
+    Route::get('/api/topology', [TopologyController::class, 'data'])->name('api.topology.data');
+    Route::post('/api/topology/layout', [TopologyController::class, 'saveLayout'])->name('api.topology.layout');
 
+    // Phase 3 Preview Routes
     Route::get('/network/port-mac', function () {
         return Inertia::render('PlaceholderPhase', [
             'title' => 'เครือข่าย: พอร์ต / MAC / ARP',

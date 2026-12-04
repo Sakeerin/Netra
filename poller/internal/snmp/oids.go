@@ -28,15 +28,31 @@ const (
 	// IEEE8023-LAG-MIB
 	OIDDot3adAggPortAttachedAggID = ".1.2.840.10006.300.43.1.2.1.1.13"
 
-	// Layer 2 Neighbors (Ready for Phase 2 Slow Loop)
-	OIDLldpLocPortTable = ".1.0.8802.1.1.2.1.3.7"
-	OIDLldpRemTable     = ".1.0.8802.1.1.2.1.4.1"
-	OIDCdpCacheTable    = ".1.3.6.1.4.1.9.9.23.1.2.1"
+	// LLDP-MIB (Layer 2 Neighbors)
+	OIDLldpLocPortId              = ".1.0.8802.1.1.2.1.3.7.1.3"
+	OIDLldpLocPortDesc            = ".1.0.8802.1.1.2.1.3.7.1.4"
+	OIDLldpRemChassisIdSubtype    = ".1.0.8802.1.1.2.1.4.1.1.4"
+	OIDLldpRemChassisId           = ".1.0.8802.1.1.2.1.4.1.1.5"
+	OIDLldpRemPortIdSubtype       = ".1.0.8802.1.1.2.1.4.1.1.6"
+	OIDLldpRemPortId              = ".1.0.8802.1.1.2.1.4.1.1.7"
+	OIDLldpRemPortDesc            = ".1.0.8802.1.1.2.1.4.1.1.8"
+	OIDLldpRemSysName             = ".1.0.8802.1.1.2.1.4.1.1.9"
+	OIDLldpRemSysDesc             = ".1.0.8802.1.1.2.1.4.1.1.10"
+	OIDLldpRemManAddrIfSubtype    = ".1.0.8802.1.1.2.1.4.2.1.3"
 
-	// MAC Forwarding & ARP Tables (Ready for Phase 2 Slow Loop)
-	OIDDot1dBasePortIfIndex       = ".1.3.6.1.2.1.17.1.4.1.2"
-	OIDDot1dTpFdbPort             = ".1.3.6.1.2.1.17.4.3.1.2"
-	OIDDot1qTpFdbPort             = ".1.3.6.1.2.1.17.7.1.2.2.1.2"
+	// CISCO-CDP-MIB
+	OIDCdpCacheAddress    = ".1.3.6.1.4.1.9.9.23.1.2.1.1.4"
+	OIDCdpCacheVersion    = ".1.3.6.1.4.1.9.9.23.1.2.1.1.5"
+	OIDCdpCacheDeviceId   = ".1.3.6.1.4.1.9.9.23.1.2.1.1.6"
+	OIDCdpCacheDevicePort = ".1.3.6.1.4.1.9.9.23.1.2.1.1.7"
+	OIDCdpCachePlatform   = ".1.3.6.1.4.1.9.9.23.1.2.1.1.8"
+
+	// BRIDGE-MIB & Q-BRIDGE-MIB (MAC Forwarding Database)
+	OIDDot1dBasePortIfIndex = ".1.3.6.1.2.1.17.1.4.1.2"
+	OIDDot1dTpFdbPort       = ".1.3.6.1.2.1.17.4.3.1.2"
+	OIDDot1qTpFdbPort       = ".1.3.6.1.2.1.17.7.1.2.2.1.2"
+
+	// IP-MIB (ARP / Neighbor Cache)
 	OIDIpNetToMediaPhysAddress    = ".1.3.6.1.2.1.4.22.1.2"
 	OIDIpNetToPhysicalPhysAddress = ".1.3.6.1.2.1.4.35.1.4"
 )

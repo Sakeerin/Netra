@@ -24,50 +24,8 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Realistic 18-device NOC Inventory inspired by Netra spec & reference NOC layout
+        // Realistic 18-device NOC Inventory & Coordinates matching NOC Reference Diagram
         $deviceDefinitions = [
-            [
-                'name' => 'Cisco C1300-24XS',
-                'sys_name' => 'c1300-core-sw01',
-                'sys_descr' => 'Cisco Catalyst C1300-24XS 10G Managed Stack Switch, Stack 8',
-                'ip_address' => '10.0.1.200',
-                'mac_address' => '00:1a:2b:10:01:c8',
-                'device_type' => 'switch',
-                'vendor' => 'Cisco',
-                'model' => 'C1300-24XS',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 1.18,
-                'pos' => [520, 320],
-            ],
-            [
-                'name' => 'DELL X1026P',
-                'sys_name' => 'dell-x1026p-sw02',
-                'sys_descr' => 'Dell Networking X1026P 24-Port Gigabit PoE+ Smart Managed Switch',
-                'ip_address' => '10.0.1.100',
-                'mac_address' => '00:1a:2b:10:01:64',
-                'device_type' => 'switch',
-                'vendor' => 'Dell',
-                'model' => 'X1026P',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 1.54,
-                'pos' => [760, 260],
-            ],
-            [
-                'name' => 'C1200-48T-4X - Core2',
-                'sys_name' => 'c1200-48t-4x-sw03',
-                'sys_descr' => 'Cisco C1200-48T-4X 48-Port GE + 4x10G SFP+ Switch',
-                'ip_address' => '10.0.1.44',
-                'mac_address' => '00:1a:2b:10:01:2c',
-                'device_type' => 'switch',
-                'vendor' => 'Cisco',
-                'model' => 'C1200-48T-4X',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 1.42,
-                'pos' => [610, 470],
-            ],
             [
                 'name' => 'FortiGate-100F-Edge',
                 'sys_name' => 'fg100f-hq-fw01',
@@ -80,189 +38,7 @@ class DatabaseSeeder extends Seeder
                 'snmp_version' => 'v3',
                 'status' => 'up',
                 'latency_ms' => 0.85,
-                'pos' => [520, 110],
-            ],
-            [
-                'name' => 'WiseNAS',
-                'sys_name' => 'wisenas.hq.local',
-                'sys_descr' => 'TrueNAS SCALE Enterprise Storage Appliance',
-                'ip_address' => '10.0.1.7',
-                'mac_address' => '0c:c4:7a:10:01:07',
-                'device_type' => 'nas',
-                'vendor' => 'TrueNAS / iXsystems',
-                'model' => 'TrueNAS-R20',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 0.92,
-                'pos' => [180, 260],
-            ],
-            [
-                'name' => 'pve',
-                'sys_name' => 'pve-node01',
-                'sys_descr' => 'Linux pve 6.8.12-pve Proxmox VE 8.2 Node',
-                'ip_address' => '10.0.1.20',
-                'mac_address' => 'bc:24:11:10:01:14',
-                'device_type' => 'hypervisor',
-                'vendor' => 'Proxmox',
-                'model' => 'Proxmox VE 8',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 0.74,
-                'pos' => [980, 430],
-            ],
-            [
-                'name' => 'wisevmhost2',
-                'sys_name' => 'wisevmhost2.hq.local',
-                'sys_descr' => 'VMware ESXi 8.0.2 build-22380479 x86_64',
-                'ip_address' => '10.0.1.21',
-                'mac_address' => '00:50:56:10:01:15',
-                'device_type' => 'hypervisor',
-                'vendor' => 'VMware',
-                'model' => 'ESXi 8.0',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 0.88,
-                'pos' => [500, 620],
-            ],
-            [
-                'name' => 'THINKSTATIONPG01',
-                'sys_name' => 'THINKSTATIONPG01',
-                'sys_descr' => 'Windows Server 2022 Datacenter — Lenovo ThinkStation P620',
-                'ip_address' => '10.0.1.9',
-                'mac_address' => 'e8:6a:64:10:01:09',
-                'device_type' => 'server',
-                'vendor' => 'Lenovo',
-                'model' => 'ThinkStation P620',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 1.12,
-                'pos' => [200, 560],
-            ],
-            [
-                'name' => 'AD-DNS-SRV01',
-                'sys_name' => 'ad-dns-srv01.hq.local',
-                'sys_descr' => 'Windows Server 2025 Active Directory & DNS Primary',
-                'ip_address' => '10.0.1.10',
-                'mac_address' => '00:50:56:10:01:0a',
-                'device_type' => 'server',
-                'vendor' => 'Dell',
-                'model' => 'PowerEdge R650',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 0.65,
-                'pos' => [240, 120],
-            ],
-            [
-                'name' => 'Aruba AP303 (Floor 1)',
-                'sys_name' => 'aruba-ap303-fl1',
-                'sys_descr' => 'ArubaOSMODEL: Aruba AP303 Dual-Radio 802.11ac Wireless AP',
-                'ip_address' => '10.0.1.36',
-                'mac_address' => '20:4c:03:10:01:24',
-                'device_type' => 'ap',
-                'vendor' => 'Aruba / HPE',
-                'model' => 'AP303',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 2.35,
-                'pos' => [1040, 240],
-            ],
-            [
-                'name' => 'Aruba AP303 (Floor 2)',
-                'sys_name' => 'aruba-ap303-fl2',
-                'sys_descr' => 'ArubaOS MODEL: Aruba AP303 Dual-Radio 802.11ac Wireless AP',
-                'ip_address' => '10.0.1.35',
-                'mac_address' => '20:4c:03:10:01:23',
-                'device_type' => 'ap',
-                'vendor' => 'Aruba / HPE',
-                'model' => 'AP303',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 2.61,
-                'pos' => [840, 110],
-            ],
-            [
-                'name' => 'Aruba AP303 (Boardroom)',
-                'sys_name' => 'aruba-ap303-mtg',
-                'sys_descr' => 'ArubaOS MODEL: Aruba AP303 Dual-Radio 802.11ac Wireless AP',
-                'ip_address' => '10.0.1.48',
-                'mac_address' => '20:4c:03:10:01:30',
-                'device_type' => 'ap',
-                'vendor' => 'Aruba / HPE',
-                'model' => 'AP303',
-                'snmp_version' => 'v2c',
-                'status' => 'warning',
-                'latency_ms' => 14.80,
-                'pos' => [420, 100],
-            ],
-            [
-                'name' => 'idrac-9KCQ474',
-                'sys_name' => 'idrac-9KCQ474',
-                'sys_descr' => 'Integrated Dell Remote Access Controller 9 (iDRAC9)',
-                'ip_address' => '10.0.1.52',
-                'mac_address' => 'd0:94:66:10:01:34',
-                'device_type' => 'idrac',
-                'vendor' => 'Dell',
-                'model' => 'iDRAC9',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 1.95,
-                'pos' => [340, 430],
-            ],
-            [
-                'name' => 'iDRAC-FPKRRK2',
-                'sys_name' => 'iDRAC-FPKRRK2',
-                'sys_descr' => 'Integrated Dell Remote Access Controller 9 (iDRAC9)',
-                'ip_address' => '10.0.1.47',
-                'mac_address' => 'd0:94:66:10:01:2f',
-                'device_type' => 'idrac',
-                'vendor' => 'Dell',
-                'model' => 'iDRAC9',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 2.08,
-                'pos' => [780, 440],
-            ],
-            [
-                'name' => 'idrac-CKCQ474',
-                'sys_name' => 'idrac-CKCQ474',
-                'sys_descr' => 'Integrated Dell Remote Access Controller 9 (iDRAC9)',
-                'ip_address' => '10.0.1.51',
-                'mac_address' => 'd0:94:66:10:01:33',
-                'device_type' => 'idrac',
-                'vendor' => 'Dell',
-                'model' => 'iDRAC9',
-                'snmp_version' => 'v2c',
-                'status' => 'up',
-                'latency_ms' => 1.88,
-                'pos' => [300, 650],
-            ],
-            [
-                'name' => 'iDRAC-5ZS8QD3',
-                'sys_name' => 'iDRAC-5ZS8QD3',
-                'sys_descr' => 'Integrated Dell Remote Access Controller 9 (iDRAC9)',
-                'ip_address' => '10.0.1.49',
-                'mac_address' => 'd0:94:66:10:01:31',
-                'device_type' => 'idrac',
-                'vendor' => 'Dell',
-                'model' => 'iDRAC9',
-                'snmp_version' => 'none',
-                'status' => 'down',
-                'latency_ms' => null,
-                'pos' => [140, 430],
-            ],
-            [
-                'name' => 'IP-Phone-NOC-101',
-                'sys_name' => 'sip-noc-101',
-                'sys_descr' => 'Yealink SIP-T46U VoIP Enterprise Phone',
-                'ip_address' => '10.0.1.101',
-                'mac_address' => '80:5e:c0:10:01:65',
-                'device_type' => 'ip_phone',
-                'vendor' => 'Yealink',
-                'model' => 'SIP-T46U',
-                'snmp_version' => 'none',
-                'status' => 'up',
-                'latency_ms' => 1.70,
-                'pos' => null, // Unplaced example
+                'pos' => [470, 50],
             ],
             [
                 'name' => 'ISP-NID-Uplink01',
@@ -277,7 +53,231 @@ class DatabaseSeeder extends Seeder
                 'snmp_version' => 'none',
                 'status' => 'up',
                 'latency_ms' => null,
-                'pos' => [760, 80],
+                'pos' => [820, 50],
+            ],
+            [
+                'name' => 'Cisco C1300-24XS',
+                'sys_name' => 'c1300-core-sw01',
+                'sys_descr' => 'Cisco Catalyst C1300-24XS 10G Managed Stack Switch, Stack 8',
+                'ip_address' => '10.0.1.200',
+                'mac_address' => '00:1a:2b:10:01:c8',
+                'device_type' => 'switch',
+                'vendor' => 'Cisco',
+                'model' => 'C1300-24XS · Stack 8',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 1.18,
+                'pos' => [470, 230],
+            ],
+            [
+                'name' => 'DELL X1026P',
+                'sys_name' => 'dell-x1026p-sw02',
+                'sys_descr' => 'Dell Networking X1026P 24-Port Gigabit PoE+ Smart Managed Switch',
+                'ip_address' => '10.0.1.100',
+                'mac_address' => '00:1a:2b:10:01:64',
+                'device_type' => 'switch',
+                'vendor' => 'Dell',
+                'model' => 'X1026P',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 1.54,
+                'pos' => [830, 230],
+            ],
+            [
+                'name' => 'C1200-48T-4X - Core2',
+                'sys_name' => 'c1200-48t-4x-sw03',
+                'sys_descr' => 'Cisco C1200-48T-4X 48-Port GE + 4x10G SFP+ Switch',
+                'ip_address' => '10.0.1.44',
+                'mac_address' => '00:1a:2b:10:01:2c',
+                'device_type' => 'switch',
+                'vendor' => 'Cisco',
+                'model' => 'C1200-48T-4X',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 1.42,
+                'pos' => [540, 430],
+            ],
+            [
+                'name' => 'WiseNAS',
+                'sys_name' => 'wisenas.hq.local',
+                'sys_descr' => 'TrueNAS SCALE Enterprise Storage Appliance',
+                'ip_address' => '10.0.1.7',
+                'mac_address' => '0c:c4:7a:10:01:07',
+                'device_type' => 'nas',
+                'vendor' => 'TrueNAS / iXsystems',
+                'model' => 'TrueNAS-R20',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 0.92,
+                'pos' => [80, 230],
+            ],
+            [
+                'name' => 'AD-DNS-SRV01',
+                'sys_name' => 'ad-dns-srv01.hq.local',
+                'sys_descr' => 'Windows Server 2025 Active Directory & DNS Primary',
+                'ip_address' => '10.0.1.10',
+                'mac_address' => '00:50:56:10:01:0a',
+                'device_type' => 'server',
+                'vendor' => 'Dell',
+                'model' => 'PowerEdge R650',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 0.65,
+                'pos' => [110, 60],
+            ],
+            [
+                'name' => 'THINKSTATIONPG01',
+                'sys_name' => 'THINKSTATIONPG01',
+                'sys_descr' => 'Windows Server 2022 Datacenter — Lenovo ThinkStation P620',
+                'ip_address' => '10.0.1.9',
+                'mac_address' => 'e8:6a:64:10:01:09',
+                'device_type' => 'server',
+                'vendor' => 'Lenovo',
+                'model' => 'ThinkStation P620',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 1.12,
+                'pos' => [90, 560],
+            ],
+            [
+                'name' => 'pve',
+                'sys_name' => 'pve-node01',
+                'sys_descr' => 'Linux pve 6.8.12-pve Proxmox VE 8.2 Node',
+                'ip_address' => '10.0.1.20',
+                'mac_address' => 'bc:24:11:10:01:14',
+                'device_type' => 'hypervisor',
+                'vendor' => 'Proxmox',
+                'model' => 'Proxmox Node',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 0.74,
+                'pos' => [1080, 430],
+            ],
+            [
+                'name' => 'wisevmhost2',
+                'sys_name' => 'wisevmhost2.hq.local',
+                'sys_descr' => 'VMware ESXi 8.0.2 build-22380479 x86_64',
+                'ip_address' => '10.0.1.21',
+                'mac_address' => '00:50:56:10:01:15',
+                'device_type' => 'hypervisor',
+                'vendor' => 'VMware',
+                'model' => 'ESXi 8.0',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 0.88,
+                'pos' => [540, 620],
+            ],
+            [
+                'name' => 'Aruba AP303 (Floor 1)',
+                'sys_name' => 'aruba-ap303-fl1',
+                'sys_descr' => 'ArubaOS MODEL: Aruba AP303 Dual-Radio 802.11ac Wireless AP',
+                'ip_address' => '10.0.1.36',
+                'mac_address' => '20:4c:03:10:01:24',
+                'device_type' => 'ap',
+                'vendor' => 'Aruba / HPE',
+                'model' => 'AP303',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 2.35,
+                'pos' => [1160, 140],
+            ],
+            [
+                'name' => 'Aruba AP303 (Floor 2)',
+                'sys_name' => 'aruba-ap303-fl2',
+                'sys_descr' => 'ArubaOS MODEL: Aruba AP303 Dual-Radio 802.11ac Wireless AP',
+                'ip_address' => '10.0.1.35',
+                'mac_address' => '20:4c:03:10:01:23',
+                'device_type' => 'ap',
+                'vendor' => 'Aruba / HPE',
+                'model' => 'AP303',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 2.61,
+                'pos' => [1160, 240],
+            ],
+            [
+                'name' => 'Aruba AP303 (Boardroom)',
+                'sys_name' => 'aruba-ap303-mtg',
+                'sys_descr' => 'ArubaOS MODEL: Aruba AP303 Dual-Radio 802.11ac Wireless AP',
+                'ip_address' => '10.0.1.48',
+                'mac_address' => '20:4c:03:10:01:30',
+                'device_type' => 'ap',
+                'vendor' => 'Aruba / HPE',
+                'model' => 'AP303',
+                'snmp_version' => 'v2c',
+                'status' => 'warning',
+                'latency_ms' => 14.80,
+                'pos' => [1160, 340],
+            ],
+            [
+                'name' => 'idrac-9KCQ474',
+                'sys_name' => 'idrac-9KCQ474',
+                'sys_descr' => 'Integrated Dell Remote Access Controller 9 (iDRAC9)',
+                'ip_address' => '10.0.1.52',
+                'mac_address' => 'd0:94:66:10:01:34',
+                'device_type' => 'idrac',
+                'vendor' => 'Dell',
+                'model' => 'iDRAC9',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 1.95,
+                'pos' => [290, 420],
+            ],
+            [
+                'name' => 'iDRAC-FPKRRK2',
+                'sys_name' => 'iDRAC-FPKRRK2',
+                'sys_descr' => 'Integrated Dell Remote Access Controller 9 (iDRAC9)',
+                'ip_address' => '10.0.1.47',
+                'mac_address' => 'd0:94:66:10:01:2f',
+                'device_type' => 'idrac',
+                'vendor' => 'Dell',
+                'model' => 'iDRAC9',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 2.08,
+                'pos' => [830, 430],
+            ],
+            [
+                'name' => 'idrac-CKCQ474',
+                'sys_name' => 'idrac-CKCQ474',
+                'sys_descr' => 'Integrated Dell Remote Access Controller 9 (iDRAC9)',
+                'ip_address' => '10.0.1.51',
+                'mac_address' => 'd0:94:66:10:01:33',
+                'device_type' => 'idrac',
+                'vendor' => 'Dell',
+                'model' => 'iDRAC9',
+                'snmp_version' => 'v2c',
+                'status' => 'up',
+                'latency_ms' => 1.88,
+                'pos' => [300, 620],
+            ],
+            [
+                'name' => 'iDRAC-5ZS8QD3',
+                'sys_name' => 'iDRAC-5ZS8QD3',
+                'sys_descr' => 'Integrated Dell Remote Access Controller 9 (iDRAC9)',
+                'ip_address' => '10.0.1.49',
+                'mac_address' => 'd0:94:66:10:01:31',
+                'device_type' => 'idrac',
+                'vendor' => 'Dell',
+                'model' => 'iDRAC9',
+                'snmp_version' => 'none',
+                'status' => 'down',
+                'latency_ms' => null,
+                'pos' => [70, 420],
+            ],
+            [
+                'name' => 'IP-Phone-NOC-101',
+                'sys_name' => 'sip-noc-101',
+                'sys_descr' => 'Yealink SIP-T46U VoIP Enterprise Phone',
+                'ip_address' => '10.0.1.101',
+                'mac_address' => '80:5e:c0:10:01:65',
+                'device_type' => 'ip_phone',
+                'vendor' => 'Yealink',
+                'model' => 'SIP-T46U',
+                'snmp_version' => 'none',
+                'status' => 'up',
+                'latency_ms' => 1.70,
+                'pos' => null, // Unplaced device (ICMP up, no LLDP/MAC match yet)
             ],
         ];
 
@@ -290,8 +290,8 @@ class DatabaseSeeder extends Seeder
             $device->fill(array_merge([
                 'is_managed' => true,
                 'snmp_port' => 161,
-                'sys_uptime_ticks' => 86_400_00 * 14, // 14 days
-                'last_polled_at' => now()->subSeconds(18),
+                'sys_uptime_ticks' => 86_400_00 * 14,
+                'last_polled_at' => now()->subSeconds(15),
             ], $def));
 
             if ($device->is_managed && $device->snmp_version === 'v2c') {
@@ -324,129 +324,134 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // Seed representative interfaces & links for core switches
+        // Helper to create/update DeviceInterface quickly
+        $upsertIf = function (Device $dev, int $idx, string $name, int $speedMbps, float $utilPct = 0.0, bool $isUplink = false, int $oper = 1, ?string $alias = null): DeviceInterface {
+            $inBps = (int) round($speedMbps * 1_000_000 * ($utilPct / 100.0));
+            $outBps = (int) round($inBps * 0.45);
+
+            return DeviceInterface::updateOrCreate(
+                ['device_id' => $dev->id, 'if_index' => $idx],
+                [
+                    'if_name' => $name,
+                    'if_alias' => $alias,
+                    'speed_mbps' => $speedMbps,
+                    'admin_status' => 1,
+                    'oper_status' => $oper,
+                    'is_uplink' => $isUplink,
+                    'last_in_bps' => $inBps,
+                    'last_out_bps' => $outBps,
+                    'last_util_pct' => $utilPct,
+                    'last_polled_at' => now(),
+                ]
+            );
+        };
+
+        $fw = $devicesByName['FortiGate-100F-Edge'];
+        $isp = $devicesByName['ISP-NID-Uplink01'];
         $core = $devicesByName['Cisco C1300-24XS'];
         $dell = $devicesByName['DELL X1026P'];
         $core2 = $devicesByName['C1200-48T-4X - Core2'];
-        $fw = $devicesByName['FortiGate-100F-Edge'];
         $nas = $devicesByName['WiseNAS'];
+        $ad = $devicesByName['AD-DNS-SRV01'];
+        $think = $devicesByName['THINKSTATIONPG01'];
         $pve = $devicesByName['pve'];
+        $esxi = $devicesByName['wisevmhost2'];
+        $ap1 = $devicesByName['Aruba AP303 (Floor 1)'];
+        $ap2 = $devicesByName['Aruba AP303 (Floor 2)'];
+        $ap3 = $devicesByName['Aruba AP303 (Boardroom)'];
+        $idrac1 = $devicesByName['idrac-9KCQ474'];
+        $idrac2 = $devicesByName['iDRAC-FPKRRK2'];
+        $idrac3 = $devicesByName['idrac-CKCQ474'];
+        $idracDown = $devicesByName['iDRAC-5ZS8QD3'];
 
-        $ifCoreToFw = DeviceInterface::updateOrCreate(
-            ['device_id' => $core->id, 'if_index' => 1],
-            ['if_name' => 'Te1/0/1', 'if_alias' => 'Uplink to FortiGate-100F', 'speed_mbps' => 10000, 'admin_status' => 1, 'oper_status' => 1, 'is_uplink' => true, 'last_in_bps' => 420_000_000, 'last_out_bps' => 195_000_000, 'last_util_pct' => 4.2, 'last_polled_at' => now()]
-        );
-        $ifFwToCore = DeviceInterface::updateOrCreate(
-            ['device_id' => $fw->id, 'if_index' => 1],
-            ['if_name' => 'x1', 'if_alias' => 'LAN Core Trunk', 'speed_mbps' => 10000, 'admin_status' => 1, 'oper_status' => 1, 'is_uplink' => true, 'last_in_bps' => 195_000_000, 'last_out_bps' => 420_000_000, 'last_util_pct' => 4.2, 'last_polled_at' => now()]
-        );
-        $ifCoreToDell = DeviceInterface::updateOrCreate(
-            ['device_id' => $core->id, 'if_index' => 2],
-            ['if_name' => 'Te1/0/2', 'if_alias' => 'Trunk to DELL X1026P', 'speed_mbps' => 10000, 'admin_status' => 1, 'oper_status' => 1, 'is_uplink' => true, 'last_in_bps' => 680_000_000, 'last_out_bps' => 310_000_000, 'last_util_pct' => 6.8, 'last_polled_at' => now()]
-        );
-        $ifDellToCore = DeviceInterface::updateOrCreate(
-            ['device_id' => $dell->id, 'if_index' => 25],
-            ['if_name' => 'Te1/0/1', 'if_alias' => 'Uplink to C1300 Core', 'speed_mbps' => 10000, 'admin_status' => 1, 'oper_status' => 1, 'is_uplink' => true, 'last_in_bps' => 310_000_000, 'last_out_bps' => 680_000_000, 'last_util_pct' => 6.8, 'last_polled_at' => now()]
-        );
-        $ifCoreToCore2 = DeviceInterface::updateOrCreate(
-            ['device_id' => $core->id, 'if_index' => 23],
-            ['if_name' => 'Te1/0/23', 'if_alias' => 'Trunk to C1200-48T-4X', 'speed_mbps' => 10000, 'admin_status' => 1, 'oper_status' => 1, 'is_uplink' => true, 'last_in_bps' => 210_000_000, 'last_out_bps' => 120_000_000, 'last_util_pct' => 2.1, 'last_polled_at' => now()]
-        );
-        $ifCore2ToCore = DeviceInterface::updateOrCreate(
-            ['device_id' => $core2->id, 'if_index' => 49],
-            ['if_name' => 'te4', 'if_alias' => 'Uplink to C1300', 'speed_mbps' => 10000, 'admin_status' => 1, 'oper_status' => 1, 'is_uplink' => true, 'last_in_bps' => 120_000_000, 'last_out_bps' => 210_000_000, 'last_util_pct' => 2.1, 'last_polled_at' => now()]
-        );
-        $ifCoreToNas = DeviceInterface::updateOrCreate(
-            ['device_id' => $core->id, 'if_index' => 100],
-            ['if_name' => 'Po1', 'if_alias' => 'LACP 20G to WiseNAS', 'speed_mbps' => 20000, 'admin_status' => 1, 'oper_status' => 1, 'is_uplink' => false, 'last_in_bps' => 3_400_000_000, 'last_out_bps' => 1_800_000_000, 'last_util_pct' => 17.0, 'last_polled_at' => now()]
-        );
-        $ifNasBond = DeviceInterface::updateOrCreate(
-            ['device_id' => $nas->id, 'if_index' => 5],
-            ['if_name' => 'bond0', 'if_alias' => '20G Storage Bond', 'speed_mbps' => 20000, 'admin_status' => 1, 'oper_status' => 1, 'is_uplink' => false, 'last_in_bps' => 1_800_000_000, 'last_out_bps' => 3_400_000_000, 'last_util_pct' => 17.0, 'last_polled_at' => now()]
-        );
-        $ifDellToPve = DeviceInterface::updateOrCreate(
-            ['device_id' => $dell->id, 'if_index' => 19],
-            ['if_name' => 'Gi1/0/19', 'if_alias' => 'Proxmox pve Node', 'speed_mbps' => 1000, 'admin_status' => 1, 'oper_status' => 1, 'is_uplink' => false, 'last_in_bps' => 145_000_000, 'last_out_bps' => 88_000_000, 'last_util_pct' => 14.5, 'last_polled_at' => now()]
-        );
+        // Core Uplinks & Infrastructure Interfaces
+        $ifFwWan = $upsertIf($fw, 2, 'wan1', 1000, 18.4, true, 1, 'Metro Fiber ISP');
+        $ifFwLan = $upsertIf($fw, 1, 'x1', 10000, 8.6, true, 1, 'Downlink to C1300 Core');
+        $ifCoreToFw = $upsertIf($core, 1, 'Te1/0/1', 10000, 8.6, true, 1, 'Uplink to FortiGate-100F');
+        $ifCoreToDell = $upsertIf($core, 2, 'Te1/0/2', 10000, 12.4, true, 1, 'Trunk to DELL X1026P');
+        $ifDellToCore = $upsertIf($dell, 25, 'Te1/0/1', 10000, 12.4, true, 1, 'Uplink to C1300');
+        $ifCoreToCore2 = $upsertIf($core, 23, 'Te1/0/23', 10000, 5.2, true, 1, 'Trunk to C1200-48T-4X');
+        $ifCore2ToCore = $upsertIf($core2, 49, 'te4', 10000, 5.2, true, 1, 'Uplink to C1300');
 
-        $sampleLinks = [
-            [
-                'canonical_key' => sprintf('dev:%d:if:%d--dev:%d:if:%d', min($core->id, $fw->id), $core->id < $fw->id ? $ifCoreToFw->id : $ifFwToCore->id, max($core->id, $fw->id), $core->id < $fw->id ? $ifFwToCore->id : $ifCoreToFw->id),
-                'src_device_id' => $core->id,
-                'src_interface_id' => $ifCoreToFw->id,
-                'dst_device_id' => $fw->id,
-                'dst_interface_id' => $ifFwToCore->id,
-                'discovery_protocol' => 'lldp',
-                'confidence' => 'confirmed',
-                'is_lag' => false,
-                'speed_mbps' => 10000,
-                'status' => 'up',
-            ],
-            [
-                'canonical_key' => sprintf('dev:%d:if:%d--dev:%d:if:%d', min($core->id, $dell->id), $core->id < $dell->id ? $ifCoreToDell->id : $ifDellToCore->id, max($core->id, $dell->id), $core->id < $dell->id ? $ifDellToCore->id : $ifCoreToDell->id),
-                'src_device_id' => $core->id,
-                'src_interface_id' => $ifCoreToDell->id,
-                'dst_device_id' => $dell->id,
-                'dst_interface_id' => $ifDellToCore->id,
-                'discovery_protocol' => 'lldp',
-                'confidence' => 'confirmed',
-                'is_lag' => false,
-                'speed_mbps' => 10000,
-                'status' => 'up',
-            ],
-            [
-                'canonical_key' => sprintf('dev:%d:if:%d--dev:%d:if:%d', min($core->id, $core2->id), $core->id < $core2->id ? $ifCoreToCore2->id : $ifCore2ToCore->id, max($core->id, $core2->id), $core->id < $core2->id ? $ifCore2ToCore->id : $ifCoreToCore2->id),
-                'src_device_id' => $core->id,
-                'src_interface_id' => $ifCoreToCore2->id,
-                'dst_device_id' => $core2->id,
-                'dst_interface_id' => $ifCore2ToCore->id,
-                'discovery_protocol' => 'cdp',
-                'confidence' => 'confirmed',
-                'is_lag' => false,
-                'speed_mbps' => 10000,
-                'status' => 'up',
-            ],
-            [
-                'canonical_key' => sprintf('lag:dev:%d--dev:%d', min($core->id, $nas->id), max($core->id, $nas->id)),
-                'src_device_id' => $core->id,
-                'src_interface_id' => $ifCoreToNas->id,
-                'dst_device_id' => $nas->id,
-                'dst_interface_id' => $ifNasBond->id,
-                'discovery_protocol' => 'lldp',
-                'confidence' => 'confirmed',
-                'is_lag' => true,
-                'lag_member_total' => 2,
-                'lag_member_active' => 2,
-                'speed_mbps' => 20000,
-                'status' => 'up',
-            ],
-            [
-                'canonical_key' => sprintf('mac_arp:dev:%d:if:%d--dev:%d', $dell->id, $ifDellToPve->id, $pve->id),
-                'src_device_id' => $dell->id,
-                'src_interface_id' => $ifDellToPve->id,
-                'dst_device_id' => $pve->id,
-                'dst_interface_id' => null,
-                'discovery_protocol' => 'mac_arp',
-                'confidence' => 'estimated',
-                'is_lag' => false,
-                'speed_mbps' => 1000,
-                'status' => 'up',
-            ],
+        // Storage 20G LACP Bond & High-Utilization Server Link
+        $ifCorePo1 = $upsertIf($core, 100, 'Po1', 20000, 24.5, false, 1, 'LACP 20G WiseNAS');
+        $ifNasBond = $upsertIf($nas, 5, 'bond0', 20000, 24.5, false, 1, '20G Storage Bond');
+        $ifCoreToAd = $upsertIf($core, 10, 'Te1/0/10', 10000, 3.8, false, 1, 'AD-DNS-SRV01');
+        $ifAdNic = $upsertIf($ad, 1, 'eth0', 10000, 3.8, false, 1);
+        $ifCoreToThink = $upsertIf($core, 22, 'Gi1/0/22', 1000, 74.2, false, 1, 'Backup Render Job');
+        $ifThinkNic = $upsertIf($think, 1, 'Ethernet1', 1000, 74.2, false, 1);
+
+        // iDRAC Out-of-Band Ports
+        $ifCoreIdrac1 = $upsertIf($core, 16, 'Gi1/0/16', 1000, 0.4, false, 1);
+        $ifCoreIdrac3 = $upsertIf($core, 15, 'Gi1/0/15', 1000, 0.3, false, 1);
+        $ifCoreIdracDown = $upsertIf($core, 14, 'Gi1/0/14', 1000, 0.0, false, 2);
+        $ifDellIdrac2 = $upsertIf($dell, 21, 'Gi1/0/21', 1000, 0.5, false, 1);
+
+        // DELL X1026P PoE Ports for Aruba APs + Proxmox
+        $ifDellAp1 = $upsertIf($dell, 15, 'gi1/0/15', 1000, 9.1, false, 1);
+        $ifDellAp2 = $upsertIf($dell, 16, 'gi1/0/16', 1000, 6.4, false, 1);
+        $ifDellAp3 = $upsertIf($dell, 17, 'gi1/0/17', 1000, 4.2, false, 1);
+        $ifDellPve = $upsertIf($dell, 19, 'Gi1/0/19', 1000, 19.8, false, 1);
+
+        // C1200 Port for ESXi wisevmhost2
+        $ifCore2Esxi = $upsertIf($core2, 12, 'Gi1/0/12', 1000, 15.6, false, 1);
+
+        $linkDefinitions = [
+            // Tier 1 Confirmed Infrastructure & External LLDP
+            ['key' => 'lldp:fw-isp', 'src' => $fw, 'src_if' => $ifFwWan, 'dst' => $isp, 'dst_if' => null, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'up'],
+            ['key' => 'lldp:core-fw', 'src' => $core, 'src_if' => $ifCoreToFw, 'dst' => $fw, 'dst_if' => $ifFwLan, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 10000, 'status' => 'up'],
+            ['key' => 'lldp:core-dell', 'src' => $core, 'src_if' => $ifCoreToDell, 'dst' => $dell, 'dst_if' => $ifDellToCore, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 10000, 'status' => 'up'],
+            ['key' => 'cdp:core-core2', 'src' => $core, 'src_if' => $ifCoreToCore2, 'dst' => $core2, 'dst_if' => $ifCore2ToCore, 'proto' => 'cdp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 10000, 'status' => 'up'],
+
+            // Tier 1 LAG 20G x2 Bond
+            ['key' => 'lag:core-wisenas', 'src' => $core, 'src_if' => $ifCorePo1, 'dst' => $nas, 'dst_if' => $ifNasBond, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => true, 'tot' => 2, 'act' => 2, 'speed' => 20000, 'status' => 'up'],
+
+            // Servers (including 1 high_util >= 70% link!)
+            ['key' => 'lldp:core-ad', 'src' => $core, 'src_if' => $ifCoreToAd, 'dst' => $ad, 'dst_if' => $ifAdNic, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 10000, 'status' => 'up'],
+            ['key' => 'lldp:core-think', 'src' => $core, 'src_if' => $ifCoreToThink, 'dst' => $think, 'dst_if' => $ifThinkNic, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'high_util'],
+
+            // Aruba Wireless APs on DELL X1026P (Demonstrates AP Group Clustering!)
+            ['key' => 'lldp:dell-ap1', 'src' => $dell, 'src_if' => $ifDellAp1, 'dst' => $ap1, 'dst_if' => null, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'up'],
+            ['key' => 'lldp:dell-ap2', 'src' => $dell, 'src_if' => $ifDellAp2, 'dst' => $ap2, 'dst_if' => null, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'up'],
+            ['key' => 'lldp:dell-ap3', 'src' => $dell, 'src_if' => $ifDellAp3, 'dst' => $ap3, 'dst_if' => null, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'up'],
+
+            // iDRAC Management Ports (including 1 Down Link!)
+            ['key' => 'lldp:core-idrac1', 'src' => $core, 'src_if' => $ifCoreIdrac1, 'dst' => $idrac1, 'dst_if' => null, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'up'],
+            ['key' => 'lldp:dell-idrac2', 'src' => $dell, 'src_if' => $ifDellIdrac2, 'dst' => $idrac2, 'dst_if' => null, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'up'],
+            ['key' => 'lldp:core-idrac3', 'src' => $core, 'src_if' => $ifCoreIdrac3, 'dst' => $idrac3, 'dst_if' => null, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'up'],
+            ['key' => 'lldp:core-idrac-down', 'src' => $core, 'src_if' => $ifCoreIdracDown, 'dst' => $idracDown, 'dst_if' => null, 'proto' => 'lldp', 'conf' => 'confirmed', 'lag' => false, 'tot' => 1, 'act' => 0, 'speed' => 1000, 'status' => 'down'],
+
+            // Tier 2 Estimated Links (MAC + ARP) for Hypervisors
+            ['key' => 'mac_arp:dell-pve', 'src' => $dell, 'src_if' => $ifDellPve, 'dst' => $pve, 'dst_if' => null, 'proto' => 'mac_arp', 'conf' => 'estimated', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'up'],
+            ['key' => 'mac_arp:core2-esxi', 'src' => $core2, 'src_if' => $ifCore2Esxi, 'dst' => $esxi, 'dst_if' => null, 'proto' => 'mac_arp', 'conf' => 'estimated', 'lag' => false, 'tot' => 1, 'act' => 1, 'speed' => 1000, 'status' => 'up'],
         ];
 
-        foreach ($sampleLinks as $link) {
-            TopologyLink::updateOrCreate(
-                ['canonical_key' => $link['canonical_key']],
-                array_merge($link, ['last_seen_at' => now()])
-            );
+        // Clear older sample canonical keys if re-seeding
+        TopologyLink::query()->delete();
+
+        foreach ($linkDefinitions as $ld) {
+            TopologyLink::create([
+                'canonical_key' => $ld['key'],
+                'src_device_id' => $ld['src']->id,
+                'src_interface_id' => $ld['src_if']?->id,
+                'dst_device_id' => $ld['dst']->id,
+                'dst_interface_id' => $ld['dst_if']?->id,
+                'discovery_protocol' => $ld['proto'],
+                'confidence' => $ld['conf'],
+                'is_lag' => $ld['lag'],
+                'lag_member_total' => $ld['tot'],
+                'lag_member_active' => $ld['act'],
+                'speed_mbps' => $ld['speed'],
+                'status' => $ld['status'],
+                'missed_polls' => 0,
+                'last_seen_at' => now(),
+            ]);
         }
 
-        // Seed 1 realistic open alert on the offline iDRAC node
-        $downDevice = $devicesByName['iDRAC-5ZS8QD3'];
         Alert::updateOrCreate(
-            ['fingerprint' => 'device_down:'.$downDevice->id, 'status' => 'open'],
+            ['fingerprint' => 'device_down:'.$idracDown->id, 'status' => 'open'],
             [
-                'device_id' => $downDevice->id,
+                'device_id' => $idracDown->id,
                 'severity' => 'critical',
                 'rule_type' => 'device_down',
                 'message' => 'อุปกรณ์ iDRAC-5ZS8QD3 (10.0.1.49) ไม่ตอบสนองต่อ ICMP Ping ติดต่อกันเกิน 2 นาที',

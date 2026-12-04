@@ -159,7 +159,7 @@ go test -v ./...
   - Full 9-table schema with TimescaleDB Hypertable compression & 90-day retention
   - NOC Dark Mode Auth, Dashboard & Device Inventory CRUD (encrypted SNMP v2c/v3 + Live SNMP/ICMP Connection Probe)
   - Internal Poller Target API (`X-Netra-Poller-Token`) & Go Fast Telemetry Loop (60s ICMP + 64-bit `IF-MIB` + Anti-Spike Guard)
-- [ ] **Phase 2 — Auto-Topology Engine & Interactive Vue Flow MVP**
+- [x] **Phase 2 — Auto-Topology Engine & Interactive Vue Flow MVP**
   - Slow Loop LLDP/CDP Scanner, LAG Grouping, MAC/ARP Scanner & Tier 1 / Tier 2 Correlator
   - Interactive Vue Flow NOC Canvas (`DeviceNode`, `TrafficEdge`, `GroupClusterNode`) + ELK.js Auto-Layout + Shared Layout Persistence + PNG Export
 - [ ] **Phase 3 — Real-time Telemetry, Audit Views & LINE Messaging Alerting**

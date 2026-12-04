@@ -353,6 +353,226 @@ func (s *PostgresStore) PersistFastLoopBatch(ctx context.Context, outcomes []Dev
 	return telemetryDevices, telemetryLinks, nil
 }
 
+// LoadTopologyInventory loads all devices and interfaces from PostgreSQL for Slow-Loop Correlation.
+func (s *PostgresStore) LoadTopologyInventory(ctx context.Context) ([]correlator.KnownDevice, []correlator.KnownInterface, error) {
+	devRows, err := s.pool.Query(ctx, `
+		SELECT id, name, COALESCE(sys_name, ''), COALESCE(HOST(ip_address), ''),
+		       COALESCE(mac_address::text, ''), device_type, status, is_managed
+		FROM devices
+		ORDER BY id
+	`)
+	if err != nil {
+		return nil, nil, fmt.Errorf("query devices for topology: %w", err)
+	}
+	var devices []correlator.KnownDevice
+	for devRows.Next() {
+		var d correlator.KnownDevice
+		if err := devRows.Scan(&d.ID, &d.Name, &d.SysName, &d.IPAddress, &d.MACAddress, &d.DeviceType, &d.Status, &d.IsManaged); err == nil {
+			devices = append(devices, d)
+		}
+	}
+	devRows.Close()
+
+	ifRows, err := s.pool.Query(ctx, `
+		SELECT id, device_id, if_index, if_name, COALESCE(mac_address::text, ''),
+		       speed_mbps, oper_status, lag_master_if_index, COALESCE(last_util_pct, 0)
+		FROM device_interfaces
+		ORDER BY device_id, if_index
+	`)
+	if err != nil {
+		return nil, nil, fmt.Errorf("query interfaces for topology: %w", err)
+	}
+	var interfaces []correlator.KnownInterface
+	for ifRows.Next() {
+		var iface correlator.KnownInterface
+		if err := ifRows.Scan(
+			&iface.ID, &iface.DeviceID, &iface.IfIndex, &iface.IfName, &iface.MACAddress,
+			&iface.SpeedMbps, &iface.OperStatus, &iface.LagMasterIfIndex, &iface.UtilPct,
+		); err == nil {
+			interfaces = append(interfaces, iface)
+		}
+	}
+	ifRows.Close()
+
+	return devices, interfaces, nil
+}
+
+// PersistSlowLoopTopology upserts external LLDP devices, MAC/ARP entries, uplink flags, and topology_links.
+func (s *PostgresStore) PersistSlowLoopTopology(
+	ctx context.Context,
+	result correlator.CorrelationResult,
+	scannedDeviceIDs []int64,
+) (int, error) {
+	if len(scannedDeviceIDs) == 0 {
+		return 0, nil
+	}
+
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("begin slow-loop tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	// 1. Upsert External Unmanaged LLDP/CDP Neighbors
+	extIDByKey := make(map[string]int64, len(result.ExternalDevices))
+	for _, ext := range result.ExternalDevices {
+		var ipParam, macParam any
+		if ext.IPAddress != "" {
+			ipParam = ext.IPAddress
+		}
+		if ext.MACAddress != "" {
+			macParam = ext.MACAddress
+		}
+
+		var devID int64
+		if ext.IPAddress != "" {
+			err = tx.QueryRow(ctx, `
+				INSERT INTO devices (name, sys_name, sys_descr, ip_address, mac_address, device_type, is_managed, snmp_version, status, last_polled_at)
+				VALUES ($1, NULLIF($2, ''), NULLIF($3, ''), $4::inet, $5::macaddr, $6, FALSE, 'none', 'up', NOW())
+				ON CONFLICT (ip_address) DO UPDATE SET
+					sys_name = COALESCE(EXCLUDED.sys_name, devices.sys_name),
+					sys_descr = COALESCE(EXCLUDED.sys_descr, devices.sys_descr),
+					last_polled_at = NOW(),
+					updated_at = NOW()
+				RETURNING id
+			`, ext.Name, ext.SysName, ext.SysDescr, ipParam, macParam, ext.DeviceType).Scan(&devID)
+		} else {
+			err = tx.QueryRow(ctx, `
+				SELECT id FROM devices
+				WHERE is_managed = FALSE AND LOWER(name) = LOWER($1)
+				LIMIT 1
+			`, ext.Name).Scan(&devID)
+			if err != nil {
+				err = tx.QueryRow(ctx, `
+					INSERT INTO devices (name, sys_name, sys_descr, mac_address, device_type, is_managed, snmp_version, status, last_polled_at)
+					VALUES ($1, NULLIF($2, ''), NULLIF($3, ''), $4::macaddr, $5, FALSE, 'none', 'up', NOW())
+					RETURNING id
+				`, ext.Name, ext.SysName, ext.SysDescr, macParam, ext.DeviceType).Scan(&devID)
+			}
+		}
+		if err != nil {
+			return 0, fmt.Errorf("upsert external device %s: %w", ext.Name, err)
+		}
+		extIDByKey[ext.ExternalKey] = devID
+	}
+
+	// 2. Refresh is_uplink flags on scanned devices
+	_, err = tx.Exec(ctx, `
+		UPDATE device_interfaces
+		SET is_uplink = FALSE
+		WHERE device_id = ANY($1)
+	`, scannedDeviceIDs)
+	if err != nil {
+		return 0, fmt.Errorf("reset is_uplink flags: %w", err)
+	}
+	if len(result.UplinkInterfaceIDs) > 0 {
+		_, err = tx.Exec(ctx, `
+			UPDATE device_interfaces
+			SET is_uplink = TRUE
+			WHERE id = ANY($1)
+		`, result.UplinkInterfaceIDs)
+		if err != nil {
+			return 0, fmt.Errorf("mark uplink interfaces: %w", err)
+		}
+	}
+
+	// 3. Upsert MAC + ARP Table Entries
+	for _, entry := range result.ResolvedMacArp {
+		var ipParam any
+		if entry.IPAddress != "" {
+			ipParam = entry.IPAddress
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO mac_arp_entries (switch_id, interface_id, vlan_id, mac_address, ip_address, last_seen_at)
+			VALUES ($1, $2, $3, $4::macaddr, $5::inet, NOW())
+			ON CONFLICT (switch_id, interface_id, mac_address) DO UPDATE SET
+				vlan_id = EXCLUDED.vlan_id,
+				ip_address = COALESCE(EXCLUDED.ip_address, mac_arp_entries.ip_address),
+				last_seen_at = NOW()
+		`, entry.SwitchID, entry.InterfaceID, entry.VLANID, entry.MACAddress, ipParam)
+		if err != nil {
+			return 0, fmt.Errorf("upsert mac_arp_entry %s: %w", entry.MACAddress, err)
+		}
+	}
+
+	// 4. Upsert Correlated Topology Links
+	seenKeys := make([]string, 0, len(result.Links))
+	for _, link := range result.Links {
+		dstID := link.DstDeviceID
+		if dstID == 0 && link.DstExternalKey != "" {
+			dstID = extIDByKey[link.DstExternalKey]
+		}
+		if dstID == 0 || link.SrcDeviceID == 0 {
+			continue
+		}
+
+		seenKeys = append(seenKeys, link.CanonicalKey)
+		_, err = tx.Exec(ctx, `
+			INSERT INTO topology_links (
+				canonical_key, src_device_id, src_interface_id, dst_device_id, dst_interface_id,
+				discovery_protocol, confidence, is_lag, lag_member_total, lag_member_active,
+				speed_mbps, status, missed_polls, last_seen_at, updated_at
+			) VALUES (
+				$1, $2, $3, $4, $5,
+				$6, $7, $8, $9, $10,
+				$11, $12, 0, NOW(), NOW()
+			)
+			ON CONFLICT (canonical_key) DO UPDATE SET
+				src_device_id = EXCLUDED.src_device_id,
+				src_interface_id = COALESCE(EXCLUDED.src_interface_id, topology_links.src_interface_id),
+				dst_device_id = EXCLUDED.dst_device_id,
+				dst_interface_id = COALESCE(EXCLUDED.dst_interface_id, topology_links.dst_interface_id),
+				discovery_protocol = EXCLUDED.discovery_protocol,
+				confidence = EXCLUDED.confidence,
+				is_lag = EXCLUDED.is_lag,
+				lag_member_total = EXCLUDED.lag_member_total,
+				lag_member_active = EXCLUDED.lag_member_active,
+				speed_mbps = CASE WHEN EXCLUDED.speed_mbps > 0 THEN EXCLUDED.speed_mbps ELSE topology_links.speed_mbps END,
+				status = EXCLUDED.status,
+				missed_polls = 0,
+				last_seen_at = NOW(),
+				updated_at = NOW()
+		`,
+			link.CanonicalKey,
+			link.SrcDeviceID,
+			link.SrcInterfaceID,
+			dstID,
+			link.DstInterfaceID,
+			link.DiscoveryProtocol,
+			link.Confidence,
+			link.IsLAG,
+			link.LagMemberTotal,
+			link.LagMemberActive,
+			link.SpeedMbps,
+			link.Status,
+		)
+		if err != nil {
+			return 0, fmt.Errorf("upsert topology_link %s: %w", link.CanonicalKey, err)
+		}
+	}
+
+	// 5. Increment missed_polls for auto-discovered links whose source device was scanned but link disappeared;
+	// transition to 'stale' once missed_polls >= 3 (Spec Section 7.3 #4).
+	_, err = tx.Exec(ctx, `
+		UPDATE topology_links
+		SET missed_polls = missed_polls + 1,
+		    status = CASE WHEN missed_polls + 1 >= 3 THEN 'stale' ELSE status END,
+		    updated_at = NOW()
+		WHERE discovery_protocol <> 'manual'
+		  AND src_device_id = ANY($1)
+		  AND NOT (canonical_key = ANY($2))
+	`, scannedDeviceIDs, seenKeys)
+	if err != nil {
+		return 0, fmt.Errorf("mark stale topology_links: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("commit slow-loop tx: %w", err)
+	}
+
+	return len(seenKeys), nil
+}
+
 func clampInt64(val uint64) int64 {
 	const maxInt64 = uint64(1<<63 - 1)
 	if val > maxInt64 {

@@ -88,11 +88,15 @@ func main() {
 		}
 	})
 
-	// Run initial poll immediately upon boot
+	// Run initial Fast Telemetry & Slow Topology Discovery cycles upon boot
 	engine.runFastTelemetryCycle(ctx)
+	engine.runSlowTopologyCycle(ctx)
 
 	fastTicker := time.NewTicker(cfg.PollInterval)
 	defer fastTicker.Stop()
+
+	slowTicker := time.NewTicker(cfg.TopologyInterval)
+	defer slowTicker.Stop()
 
 	configTicker := time.NewTicker(cfg.ConfigRefreshInterval)
 	defer configTicker.Stop()
@@ -104,11 +108,15 @@ func main() {
 			return
 		case <-reloadTrigger:
 			logger.Info("received netra:config_reload signal from Redis")
-			engine.refreshTargets(ctx)
+			if engine.refreshTargets(ctx) {
+				engine.runFastTelemetryCycle(ctx)
+			}
 		case <-configTicker.C:
 			engine.refreshTargets(ctx)
 		case <-fastTicker.C:
 			engine.runFastTelemetryCycle(ctx)
+		case <-slowTicker.C:
+			engine.runSlowTopologyCycle(ctx)
 		}
 	}
 }
@@ -328,6 +336,157 @@ func (e *PollerEngine) pollSingleDevice(ctx context.Context, target config.Devic
 
 	outcome.Interfaces = ifOutcomes
 	return outcome
+}
+
+type slowDeviceScan struct {
+	deviceID  int64
+	scannedOK bool
+	neighbors []snmp.NeighborRecord
+	fdb       []snmp.FDBEntry
+	arp       []snmp.ARPEntry
+}
+
+func (e *PollerEngine) runSlowTopologyCycle(ctx context.Context) {
+	e.mu.RLock()
+	targets := make([]config.DeviceTarget, len(e.targets))
+	copy(targets, e.targets)
+	e.mu.RUnlock()
+
+	if len(targets) == 0 {
+		return
+	}
+
+	cycleStart := time.Now()
+	jobs := make(chan config.DeviceTarget, len(targets))
+	results := make(chan slowDeviceScan, len(targets))
+
+	workerCount := e.cfg.WorkerConcurrency
+	if workerCount <= 0 {
+		workerCount = 15
+	}
+	if workerCount > len(targets) {
+		workerCount = len(targets)
+	}
+
+	var wg sync.WaitGroup
+	for w := 0; w < workerCount; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for target := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				results <- e.scanDeviceTopology(ctx, target)
+			}
+		}()
+	}
+
+	for _, t := range targets {
+		jobs <- t
+	}
+	close(jobs)
+
+	wg.Wait()
+	close(results)
+
+	neighborsByDev := make(map[int64][]snmp.NeighborRecord)
+	fdbByDev := make(map[int64][]snmp.FDBEntry)
+	var allARP []snmp.ARPEntry
+	var scannedIDs []int64
+
+	for scan := range results {
+		if !scan.scannedOK {
+			continue
+		}
+		scannedIDs = append(scannedIDs, scan.deviceID)
+		if len(scan.neighbors) > 0 {
+			neighborsByDev[scan.deviceID] = scan.neighbors
+		}
+		if len(scan.fdb) > 0 {
+			fdbByDev[scan.deviceID] = scan.fdb
+		}
+		if len(scan.arp) > 0 {
+			allARP = append(allARP, scan.arp...)
+		}
+	}
+
+	if len(scannedIDs) == 0 {
+		e.logger.Info("slow topology loop skipped correlation: 0 SNMP-reachable devices in cycle")
+		return
+	}
+
+	knownDevices, knownInterfaces, err := e.db.LoadTopologyInventory(ctx)
+	if err != nil {
+		e.logger.Error("failed to load topology inventory from PostgreSQL", "error", err)
+		return
+	}
+
+	corrResult := correlator.Correlate(correlator.Snapshot{
+		Devices:    knownDevices,
+		Interfaces: knownInterfaces,
+		Neighbors:  neighborsByDev,
+		FDB:        fdbByDev,
+		ARP:        allARP,
+	})
+
+	linksSaved, err := e.db.PersistSlowLoopTopology(ctx, corrResult, scannedIDs)
+	if err != nil {
+		e.logger.Error("failed to persist slow-loop topology", "error", err)
+		return
+	}
+
+	if err := e.bus.PublishTopologyChanged(ctx, linksSaved, len(corrResult.ExternalDevices)); err != nil {
+		e.logger.Warn("failed to publish netra:topology event", "error", err)
+	}
+
+	e.logger.Info("completed slow topology discovery cycle",
+		"devices_scanned", len(scannedIDs),
+		"links_correlated", linksSaved,
+		"external_neighbors", len(corrResult.ExternalDevices),
+		"mac_arp_entries", len(corrResult.ResolvedMacArp),
+		"duration_ms", time.Since(cycleStart).Milliseconds(),
+	)
+}
+
+func (e *PollerEngine) scanDeviceTopology(ctx context.Context, target config.DeviceTarget) slowDeviceScan {
+	out := slowDeviceScan{deviceID: target.ID}
+	if target.SNMPVersion == "none" || target.SNMPVersion == "" {
+		return out
+	}
+
+	snmpCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+
+	session, err := snmp.NewSession(snmpCtx, target)
+	if err != nil {
+		return out
+	}
+	defer session.Conn.Close()
+
+	// Verify SNMP reachability first
+	if _, err := snmp.FetchSystemInfo(session); err != nil {
+		return out
+	}
+	out.scannedOK = true
+
+	localIfs, _ := snmp.FetchInterfaces(session)
+	if neighbors, err := snmp.FetchNeighbors(session, localIfs); err == nil {
+		out.neighbors = neighbors
+	}
+
+	// Only switches/routers/firewalls typically hold Bridge FDB or L3 ARP tables
+	switch target.DeviceType {
+	case "switch", "router", "firewall", "unknown":
+		if fdb, err := snmp.FetchFDBTable(session); err == nil {
+			out.fdb = fdb
+		}
+		if arp, err := snmp.FetchARPTable(session); err == nil {
+			out.arp = arp
+		}
+	}
+
+	return out
 }
 
 func connectPostgresWithRetry(ctx context.Context, dsn string, logger *slog.Logger) (*storage.PostgresStore, error) {
