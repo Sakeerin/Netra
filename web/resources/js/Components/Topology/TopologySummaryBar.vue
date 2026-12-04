@@ -5,6 +5,7 @@ import { Network } from 'lucide-vue-next';
 defineProps<{
     summary: TopologySummary;
     showUnplacedTray: boolean;
+    wsConnected?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -110,8 +111,22 @@ const emit = defineEmits<{
             </button>
         </div>
 
-        <div class="text-[11px] text-slate-400 font-mono shrink-0">
-            อัปเดต {{ summary.last_updated_at }}
+        <div class="flex items-center gap-2.5 text-[11px] text-slate-400 font-mono shrink-0">
+            <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-[10px]"
+                :class="
+                    wsConnected
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                        : 'bg-slate-900 border-slate-800 text-slate-400'
+                "
+            >
+                <span
+                    class="w-1.5 h-1.5 rounded-full"
+                    :class="wsConnected ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'"
+                ></span>
+                {{ wsConnected ? 'Reverb Live' : 'Auto-Poll 60s' }}
+            </span>
+            <span>อัปเดต {{ summary.last_updated_at }}</span>
         </div>
     </div>
 </template>

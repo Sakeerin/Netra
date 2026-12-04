@@ -25,7 +25,6 @@ const straightPath = computed(() => {
     return { path, labelX, labelY };
 });
 
-// Spec Section 8.1: Speed-based Stroke Width
 const strokeWidth = computed(() => {
     const spd = props.data?.speed_mbps ?? 0;
     if (spd >= 20000) return 4.5;
@@ -34,7 +33,6 @@ const strokeWidth = computed(() => {
     return 1.75;
 });
 
-// Spec Section 8.1: NOC Status Color & Stroke Dash Pattern
 const edgeStyle = computed(() => {
     const d = props.data;
     if (!d) {
@@ -60,18 +58,37 @@ const edgeStyle = computed(() => {
     return { color: '#10B981', dasharray: undefined };
 });
 
-// Animated flow duration scales faster when utilization is higher
-const flowDurationSec = computed(() => {
-    const util = props.data?.util_pct ?? 0;
-    if (util >= 70) return '1.1s';
-    if (util >= 25) return '1.8s';
-    return '2.8s';
-});
+// Phase 3 Multi-particle speed & density scaled by real-time bandwidth utilization
+const flowConfig = computed(() => {
+    const d = props.data;
+    if (!d || !d.showTrafficFlow || d.status === 'down' || d.status === 'stale') {
+        return { enabled: false, duration: 2.8, offsets: [] as string[], color: '#6EE7B7' };
+    }
 
-const shouldAnimateFlow = computed(() => {
-    if (!props.data?.showTrafficFlow) return false;
-    if (props.data.status === 'down' || props.data.status === 'stale') return false;
-    return true;
+    const util = d.util_pct ?? 0;
+    if (util >= 70) {
+        return {
+            enabled: true,
+            duration: 0.95,
+            offsets: ['0s', '0.32s', '0.64s'],
+            color: '#FDE68A',
+        };
+    }
+    if (util >= 18) {
+        return {
+            enabled: true,
+            duration: 1.65,
+            offsets: ['0s', '0.82s'],
+            color: '#6EE7B7',
+        };
+    }
+
+    return {
+        enabled: true,
+        duration: 2.7,
+        offsets: ['0s'],
+        color: '#6EE7B7',
+    };
 });
 
 const speedAndUtilLabel = computed(() => {
@@ -88,7 +105,6 @@ const speedAndUtilLabel = computed(() => {
     return `${spd}${lagTag}${utilTag}`.trim();
 });
 
-// Position port labels ~24% along the vector from each endpoint
 const srcPortCoords = computed(() => ({
     x: props.sourceX + (props.targetX - props.sourceX) * 0.24,
     y: props.sourceY + (props.targetY - props.sourceY) * 0.24,
@@ -102,25 +118,17 @@ const dstPortCoords = computed(() => ({
 
 <template>
     <g class="vue-flow__edge-netra group cursor-pointer">
-        <!-- Invisible wider hit target for effortless edge clicking -->
-        <path
-            :d="straightPath.path"
-            fill="none"
-            stroke="transparent"
-            stroke-width="16"
-        />
+        <path :d="straightPath.path" fill="none" stroke="transparent" stroke-width="16" />
 
-        <!-- Selection Glow -->
         <path
-            v-if="selected"
+            v-if="selected || data?.status === 'high_util'"
             :d="straightPath.path"
             fill="none"
             :stroke="edgeStyle.color"
             :stroke-width="strokeWidth + 4"
-            stroke-opacity="0.28"
+            :stroke-opacity="selected ? 0.3 : 0.16"
         />
 
-        <!-- Primary Link Line -->
         <path
             :id="`edge-path-${id}`"
             :d="straightPath.path"
@@ -132,23 +140,25 @@ const dstPortCoords = computed(() => ({
             class="transition-colors duration-200"
         />
 
-        <!-- Animated Traffic Particle -->
-        <circle
-            v-if="shouldAnimateFlow"
-            :r="strokeWidth >= 3.5 ? 3.2 : 2.4"
-            :fill="data.status === 'high_util' ? '#FDE68A' : '#6EE7B7'"
-        >
-            <animateMotion
-                :dur="flowDurationSec"
-                repeatCount="indefinite"
-                :path="straightPath.path"
-            />
-        </circle>
+        <!-- Staggered Animated Traffic Flow Particles -->
+        <template v-if="flowConfig.enabled">
+            <circle
+                v-for="(beginOffset, idx) in flowConfig.offsets"
+                :key="idx"
+                :r="strokeWidth >= 3.5 ? 3.3 : 2.5"
+                :fill="flowConfig.color"
+            >
+                <animateMotion
+                    :dur="`${flowConfig.duration}s`"
+                    :begin="beginOffset"
+                    repeatCount="indefinite"
+                    :path="straightPath.path"
+                />
+            </circle>
+        </template>
     </g>
 
-    <!-- HTML Labels Rendered Above Canvas Edges -->
     <EdgeLabelRenderer>
-        <!-- Source Port Label -->
         <div
             v-if="data?.showPortLabels && data.src_port"
             :style="{
@@ -161,7 +171,6 @@ const dstPortCoords = computed(() => ({
             {{ data.src_port }}
         </div>
 
-        <!-- Midpoint Speed / LAG / Utilization Pill -->
         <div
             v-if="data?.showPortLabels && speedAndUtilLabel"
             :style="{
@@ -180,7 +189,6 @@ const dstPortCoords = computed(() => ({
             {{ speedAndUtilLabel }}
         </div>
 
-        <!-- Target Port Label -->
         <div
             v-if="data?.showPortLabels && data.dst_port"
             :style="{

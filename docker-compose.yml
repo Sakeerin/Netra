@@ -49,6 +49,7 @@ services:
       CONTAINER_ROLE: web
       DB_HOST: netra-db
       REDIS_HOST: netra-redis
+      REVERB_HOST: netra-reverb
     ports:
       - "8000:8000"
     depends_on:
@@ -98,6 +99,7 @@ services:
       CONTAINER_ROLE: queue
       DB_HOST: netra-db
       REDIS_HOST: netra-redis
+      REVERB_HOST: netra-reverb
     depends_on:
       netra-web:
         condition: service_healthy

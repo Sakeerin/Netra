@@ -5,6 +5,9 @@ namespace Database\Seeders;
 use App\Models\Alert;
 use App\Models\Device;
 use App\Models\DeviceInterface;
+use App\Models\InterfaceMetric;
+use App\Models\MacArpEntry;
+use App\Models\NotificationChannel;
 use App\Models\TopologyLayout;
 use App\Models\TopologyLink;
 use App\Models\User;
@@ -459,5 +462,87 @@ class DatabaseSeeder extends Seeder
                 'triggered_at' => now()->subMinutes(12),
             ]
         );
+
+        // Seed 12 historical time-series samples (past 60 minutes) per active interface for Drawer Charts
+        InterfaceMetric::query()->delete();
+        $seededInterfaces = [
+            $ifCoreToFw, $ifCoreToDell, $ifCoreToCore2, $ifCorePo1, $ifCoreToThink, $ifDellPve, $ifCore2Esxi,
+        ];
+        $metricRows = [];
+        for ($step = 11; $step >= 0; $step--) {
+            $sampleTime = now()->subMinutes($step * 5)->startOfMinute();
+            foreach ($seededInterfaces as $iface) {
+                $wave = 0.82 + (($step % 4) * 0.08);
+                $util = min(100.0, round($iface->last_util_pct * $wave, 2));
+                $inBps = (int) round($iface->speed_mbps * 1_000_000 * ($util / 100.0));
+                $outBps = (int) round($inBps * 0.48);
+
+                $metricRows[] = [
+                    'time' => $sampleTime,
+                    'interface_id' => $iface->id,
+                    'device_id' => $iface->device_id,
+                    'in_bps' => $inBps,
+                    'out_bps' => $outBps,
+                    'util_pct' => $util,
+                    'in_errors_delta' => 0,
+                    'out_errors_delta' => 0,
+                    'oper_status' => $iface->oper_status,
+                ];
+            }
+        }
+        InterfaceMetric::insert($metricRows);
+
+        // Seed realistic MAC / ARP Lookup Table entries across Core & Access Switches
+        $macEntries = [
+            ['sw' => $core, 'if' => $ifCorePo1, 'vlan' => 10, 'mac' => '0c:c4:7a:10:01:07', 'ip' => '10.0.1.7', 'oui' => 'Supermicro / iXsystems'],
+            ['sw' => $core, 'if' => $ifCoreToAd, 'vlan' => 10, 'mac' => '00:50:56:10:01:0a', 'ip' => '10.0.1.10', 'oui' => 'Dell Inc.'],
+            ['sw' => $core, 'if' => $ifCoreToThink, 'vlan' => 20, 'mac' => 'e8:6a:64:10:01:09', 'ip' => '10.0.1.9', 'oui' => 'LCFC(HeFei) / Lenovo'],
+            ['sw' => $core, 'if' => $ifCoreIdrac1, 'vlan' => 99, 'mac' => 'd0:94:66:10:01:34', 'ip' => '10.0.1.52', 'oui' => 'Dell Inc. (iDRAC)'],
+            ['sw' => $core, 'if' => $ifCoreIdrac3, 'vlan' => 99, 'mac' => 'd0:94:66:10:01:33', 'ip' => '10.0.1.51', 'oui' => 'Dell Inc. (iDRAC)'],
+            ['sw' => $dell, 'if' => $ifDellPve, 'vlan' => 10, 'mac' => 'bc:24:11:10:01:14', 'ip' => '10.0.1.20', 'oui' => 'Proxmox Server Solutions GmbH'],
+            ['sw' => $dell, 'if' => $ifDellAp1, 'vlan' => 30, 'mac' => '20:4c:03:10:01:24', 'ip' => '10.0.1.36', 'oui' => 'Aruba, a Hewlett Packard Enterprise'],
+            ['sw' => $dell, 'if' => $ifDellAp2, 'vlan' => 30, 'mac' => '20:4c:03:10:01:23', 'ip' => '10.0.1.35', 'oui' => 'Aruba, a Hewlett Packard Enterprise'],
+            ['sw' => $dell, 'if' => $ifDellAp3, 'vlan' => 30, 'mac' => '20:4c:03:10:01:30', 'ip' => '10.0.1.48', 'oui' => 'Aruba, a Hewlett Packard Enterprise'],
+            ['sw' => $dell, 'if' => $ifDellIdrac2, 'vlan' => 99, 'mac' => 'd0:94:66:10:01:2f', 'ip' => '10.0.1.47', 'oui' => 'Dell Inc. (iDRAC)'],
+            ['sw' => $core2, 'if' => $ifCore2Esxi, 'vlan' => 10, 'mac' => '00:50:56:10:01:15', 'ip' => '10.0.1.21', 'oui' => 'VMware, Inc.'],
+            ['sw' => $core, 'if' => $ifCoreToDell, 'vlan' => 1, 'mac' => '00:1a:2b:10:01:64', 'ip' => '10.0.1.100', 'oui' => 'Dell Networking (Uplink)'],
+        ];
+
+        foreach ($macEntries as $me) {
+            MacArpEntry::updateOrCreate(
+                [
+                    'switch_id' => $me['sw']->id,
+                    'interface_id' => $me['if']->id,
+                    'mac_address' => $me['mac'],
+                ],
+                [
+                    'vlan_id' => $me['vlan'],
+                    'ip_address' => $me['ip'],
+                    'vendor_oui' => $me['oui'],
+                    'last_seen_at' => now(),
+                ]
+            );
+        }
+
+        // Seed sample NotificationChannel (inactive until real LINE Token configured, or ready for test)
+        if (NotificationChannel::count() === 0) {
+            $ch = new NotificationChannel([
+                'name' => 'NOC IT Group (LINE Official Account)',
+                'driver' => 'line_messaging',
+                'severities' => ['critical', 'warning'],
+                'notify_on_resolved' => true,
+                'cooldown_minutes' => 15,
+                'quiet_hours_start' => '22:00',
+                'quiet_hours_end' => '07:00',
+                'bypass_quiet_for_critical' => true,
+                'is_active' => false,
+            ]);
+            $ch->setConfig([
+                'channel_access_token' => '',
+                'channel_secret' => '',
+                'target_ids' => ['C0123456789abcdef0123456789abcdef'],
+            ]);
+            $ch->save();
+        }
     }
 }

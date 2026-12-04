@@ -1,14 +1,13 @@
 <?php
 
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\NotificationChannelController;
+use App\Http\Controllers\PortMacController;
 use App\Http\Controllers\TopologyController;
-use App\Models\Alert;
-use App\Models\Device;
-use App\Models\TopologyLink;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::redirect('/', '/topology');
 
@@ -22,52 +21,32 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Phase 1 Core: Device Inventory & SNMP Connection Test
+    // Phase 1: Device Inventory & SNMP Connection Test
     Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');
     Route::post('/devices', [DeviceController::class, 'store'])->name('devices.store');
     Route::put('/devices/{device}', [DeviceController::class, 'update'])->name('devices.update');
     Route::delete('/devices/{device}', [DeviceController::class, 'destroy'])->name('devices.destroy');
     Route::post('/devices/test-snmp', [DeviceController::class, 'testConnection'])->name('devices.test-snmp');
 
-    // Phase 2 Core: Interactive Auto-Topology Network Diagram & Shared Layout API
+    // Phase 2 & 3: Interactive Auto-Topology Network Diagram, Layout & TimescaleDB Metrics
     Route::get('/topology', [TopologyController::class, 'index'])->name('topology.index');
     Route::get('/api/topology', [TopologyController::class, 'data'])->name('api.topology.data');
     Route::post('/api/topology/layout', [TopologyController::class, 'saveLayout'])->name('api.topology.layout');
+    Route::get('/api/topology/metrics', [TopologyController::class, 'metrics'])->name('api.topology.metrics');
 
-    // Phase 3 Preview Routes
-    Route::get('/network/port-mac', function () {
-        return Inertia::render('PlaceholderPhase', [
-            'title' => 'เครือข่าย: พอร์ต / MAC / ARP',
-            'phase' => 'Phase 3',
-            'description' => 'ตารางค้นหาอุปกรณ์ปลายทางจาก MAC Address, IP Address และพอร์ตสวิตช์ทั่วทั้งองค์กร',
-            'stats' => [
-                'devices' => Device::count(),
-                'links' => TopologyLink::count(),
-            ],
-        ]);
-    })->name('network.port-mac');
+    // Phase 3: Port / MAC / ARP Lookup Table
+    Route::get('/network/port-mac', [PortMacController::class, 'index'])->name('network.port-mac');
 
-    Route::get('/alerts', function () {
-        return Inertia::render('PlaceholderPhase', [
-            'title' => 'การแจ้งเตือน (NOC Alerts)',
-            'phase' => 'Phase 3',
-            'description' => 'ศูนย์รวมเหตุขัดข้องเครือข่าย Acknowledge / Resolve และประวัติการส่งแจ้งเตือนผ่าน LINE Flex Message',
-            'stats' => [
-                'devices' => Alert::where('status', 'open')->count(),
-                'links' => Alert::count(),
-            ],
-        ]);
-    })->name('alerts.index');
+    // Phase 3: NOC Alerts Center & Delivery Audit
+    Route::get('/alerts', [AlertController::class, 'index'])->name('alerts.index');
+    Route::post('/alerts/acknowledge-all', [AlertController::class, 'acknowledgeAll'])->name('alerts.acknowledge-all');
+    Route::post('/alerts/{alert}/acknowledge', [AlertController::class, 'acknowledge'])->name('alerts.acknowledge');
+    Route::post('/alerts/{alert}/resolve', [AlertController::class, 'resolve'])->name('alerts.resolve');
 
-    Route::get('/settings/notifications', function () {
-        return Inertia::render('PlaceholderPhase', [
-            'title' => 'ตั้งค่าช่องทางแจ้งเตือน (LINE Messaging API)',
-            'phase' => 'Phase 3',
-            'description' => 'เชื่อมต่อ LINE Official Account, ดึง Group ID อัตโนมัติผ่าน Webhook และตั้งค่า Cooldown / Quiet Hours',
-            'stats' => [
-                'devices' => Device::count(),
-                'links' => TopologyLink::count(),
-            ],
-        ]);
-    })->name('settings.notifications');
+    // Phase 3: LINE Messaging API & Notification Channel Settings
+    Route::get('/settings/notifications', [NotificationChannelController::class, 'index'])->name('settings.notifications');
+    Route::post('/settings/notifications', [NotificationChannelController::class, 'store'])->name('settings.notifications.store');
+    Route::put('/settings/notifications/{channel}', [NotificationChannelController::class, 'update'])->name('settings.notifications.update');
+    Route::delete('/settings/notifications/{channel}', [NotificationChannelController::class, 'destroy'])->name('settings.notifications.destroy');
+    Route::post('/settings/notifications/{channel}/test', [NotificationChannelController::class, 'sendTest'])->name('settings.notifications.test');
 });

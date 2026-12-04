@@ -19,8 +19,10 @@ import TopologySummaryBar from '@/Components/Topology/TopologySummaryBar.vue';
 import LinkAuditTable from '@/Components/Topology/LinkAuditTable.vue';
 import DeviceDetailDrawer from '@/Components/Topology/DeviceDetailDrawer.vue';
 import { useElkLayout } from '@/Components/Topology/useElkLayout';
+import { useReverbTelemetry } from '@/Components/Topology/useReverbTelemetry';
 import type {
     GroupClusterNodeData,
+    TelemetryEventPayload,
     TopologyEdgeData,
     TopologyEdgePayload,
     TopologyFilterState,
@@ -539,6 +541,78 @@ async function pollLiveTopologySilent() {
     }
 }
 
+// Instant WebSocket Telemetry Patching via Laravel Reverb (Spec Section 9.3 #3)
+function applyRealtimeTelemetryEvent(payload: TelemetryEventPayload) {
+    const devUpdates = new Map(payload.devices.map((d) => [String(d.id), d]));
+    const linkUpdates = new Map(payload.links.map((l) => [`link-${l.id}`, l]));
+
+    let downDevCount = 0;
+    for (const rawNode of topology.value.nodes) {
+        const patch = devUpdates.get(rawNode.id);
+        if (patch) {
+            rawNode.status = patch.status;
+            rawNode.latency_ms = patch.latency_ms;
+        }
+        if (rawNode.status === 'down' || rawNode.status === 'critical') {
+            downDevCount++;
+        }
+    }
+
+    let downLinks = 0;
+    let problemLinks = 0;
+    for (const rawEdge of topology.value.edges) {
+        const patch = linkUpdates.get(rawEdge.id);
+        if (patch) {
+            rawEdge.status = patch.status;
+            rawEdge.speed_mbps = patch.speed_mbps || rawEdge.speed_mbps;
+            rawEdge.in_bps = patch.in_bps;
+            rawEdge.out_bps = patch.out_bps;
+            rawEdge.util_pct = Math.round(patch.util_pct * 10) / 10;
+            rawEdge.lag_member_active = patch.lag_member_active;
+            rawEdge.lag_member_total = patch.lag_member_total;
+        }
+        if (rawEdge.status === 'down') {
+            downLinks++;
+        } else if (['high_util', 'lag_partial', 'stale'].includes(rawEdge.status)) {
+            problemLinks++;
+        }
+    }
+
+    for (const vfNode of flowNodes.value) {
+        const patch = devUpdates.get(vfNode.id);
+        if (patch && vfNode.data) {
+            vfNode.data.status = patch.status;
+            vfNode.data.latency_ms = patch.latency_ms;
+        }
+    }
+
+    for (const vfEdge of flowEdges.value) {
+        const patch = linkUpdates.get(vfEdge.id);
+        if (patch && vfEdge.data) {
+            vfEdge.data.status = patch.status;
+            vfEdge.data.speed_mbps = patch.speed_mbps || vfEdge.data.speed_mbps;
+            vfEdge.data.in_bps = patch.in_bps;
+            vfEdge.data.out_bps = patch.out_bps;
+            vfEdge.data.util_pct = Math.round(patch.util_pct * 10) / 10;
+            vfEdge.data.lag_member_active = patch.lag_member_active;
+            vfEdge.data.lag_member_total = patch.lag_member_total;
+        }
+    }
+
+    topology.value.summary.down_devices = downDevCount;
+    topology.value.summary.down_links = downLinks;
+    topology.value.summary.problem_links = problemLinks;
+    topology.value.summary.last_updated_at = new Date().toLocaleTimeString('th-TH', { hour12: false });
+
+    triggerRef(flowNodes);
+    triggerRef(flowEdges);
+}
+
+const { wsConnected } = useReverbTelemetry({
+    onTelemetry: applyRealtimeTelemetryEvent,
+    onTopologyChanged: pollLiveTopologySilent,
+});
+
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 onMounted(async () => {
@@ -601,6 +675,7 @@ onBeforeUnmount(() => {
             <TopologySummaryBar
                 :summary="topology.summary"
                 :show-unplaced-tray="showUnplacedTray"
+                :ws-connected="wsConnected"
                 data-export-ignore="true"
                 @toggle-unplaced="showUnplacedTray = !showUnplacedTray"
                 @switch-audit-filter="switchToAuditWithFilter"

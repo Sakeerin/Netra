@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SaveTopologyLayoutRequest;
 use App\Models\Device;
+use App\Models\DeviceInterface;
+use App\Models\InterfaceMetric;
 use App\Models\TopologyLayout;
 use App\Models\TopologyLink;
 use App\Models\User;
@@ -64,6 +66,83 @@ class TopologyController extends Controller
             'saved_count' => count($validated['positions']),
             'layout_saved_by' => $request->user()?->name ?? 'Admin',
             'layout_updated_at' => $now->toIso8601String(),
+        ]);
+    }
+
+    public function metrics(Request $request): JsonResponse
+    {
+        $range = (string) $request->query('range', '1h');
+        $hours = match ($range) {
+            '6h' => 6,
+            '24h' => 24,
+            default => 1,
+        };
+
+        $interface = null;
+
+        if ($request->filled('interface_id')) {
+            $interface = DeviceInterface::find((int) $request->query('interface_id'));
+        } elseif ($request->filled('link_id')) {
+            $link = TopologyLink::find((int) $request->query('link_id'));
+            if ($link) {
+                $ifId = $link->src_interface_id ?? $link->dst_interface_id;
+                if ($ifId) {
+                    $interface = DeviceInterface::find($ifId);
+                }
+            }
+        } elseif ($request->filled('device_id')) {
+            $interface = DeviceInterface::query()
+                ->where('device_id', (int) $request->query('device_id'))
+                ->orderByDesc('is_uplink')
+                ->orderByDesc('last_util_pct')
+                ->first();
+        }
+
+        if (! $interface) {
+            return response()->json([
+                'interface_id' => null,
+                'if_name' => null,
+                'speed_mbps' => 0,
+                'range' => $range,
+                'points' => [],
+                'summary' => [
+                    'peak_in_bps' => 0,
+                    'peak_out_bps' => 0,
+                    'avg_util_pct' => 0,
+                    'max_util_pct' => 0,
+                ],
+            ]);
+        }
+
+        $since = now()->subHours($hours);
+        $rows = InterfaceMetric::query()
+            ->where('interface_id', $interface->id)
+            ->where('time', '>=', $since)
+            ->orderBy('time')
+            ->limit(288)
+            ->get();
+
+        $points = $rows->map(fn (InterfaceMetric $m) => [
+            'time' => $m->time?->toIso8601String(),
+            'label' => $m->time?->timezone(config('app.timezone', 'Asia/Bangkok'))->format('H:i'),
+            'in_bps' => (int) $m->in_bps,
+            'out_bps' => (int) $m->out_bps,
+            'util_pct' => round((float) $m->util_pct, 2),
+            'errors' => (int) $m->in_errors_delta + (int) $m->out_errors_delta,
+        ])->values();
+
+        return response()->json([
+            'interface_id' => $interface->id,
+            'if_name' => $interface->if_name,
+            'speed_mbps' => (int) $interface->speed_mbps,
+            'range' => $range,
+            'points' => $points,
+            'summary' => [
+                'peak_in_bps' => (int) ($rows->max('in_bps') ?? 0),
+                'peak_out_bps' => (int) ($rows->max('out_bps') ?? 0),
+                'avg_util_pct' => round((float) ($rows->avg('util_pct') ?? 0), 2),
+                'max_util_pct' => round((float) ($rows->max('util_pct') ?? 0), 2),
+            ],
         ]);
     }
 

@@ -162,7 +162,7 @@ go test -v ./...
 - [x] **Phase 2 — Auto-Topology Engine & Interactive Vue Flow MVP**
   - Slow Loop LLDP/CDP Scanner, LAG Grouping, MAC/ARP Scanner & Tier 1 / Tier 2 Correlator
   - Interactive Vue Flow NOC Canvas (`DeviceNode`, `TrafficEdge`, `GroupClusterNode`) + ELK.js Auto-Layout + Shared Layout Persistence + PNG Export
-- [ ] **Phase 3 — Real-time Telemetry, Audit Views & LINE Messaging Alerting**
+- [x] **Phase 3 — Real-time Telemetry, Audit Views & LINE Messaging Alerting**
   - Live WebSocket patching via Laravel Reverb (`netra:listen-telemetry`) & animated traffic edges
   - Link Audit Table, Port/MAC/ARP Search, Device Detail Drawer with historical TimescaleDB charts
   - Alert Evaluator + LINE Messaging API Flex Message notifications, Webhook `groupId` discovery & Anti-Storm Aggregation

@@ -17,8 +17,8 @@ elif [ "$ROLE" = "reverb" ]; then
     echo "[netra-reverb] Starting Laravel Reverb WebSocket server..."
     exec php artisan reverb:start --host=0.0.0.0 --port=8080
 elif [ "$ROLE" = "queue" ]; then
-    echo "[netra-queue] Starting Laravel Queue worker..."
-    exec php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
+    echo "[netra-queue] Starting Queue Worker & Redis Telemetry Subscriber..."
+    exec /usr/bin/supervisord -c /etc/supervisord-queue.conf
 else
     exec "$@"
 fi
