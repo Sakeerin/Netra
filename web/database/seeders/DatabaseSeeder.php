@@ -8,6 +8,7 @@ use App\Models\DeviceInterface;
 use App\Models\InterfaceMetric;
 use App\Models\MacArpEntry;
 use App\Models\NotificationChannel;
+use App\Models\ServiceProbe;
 use App\Models\TopologyLayout;
 use App\Models\TopologyLink;
 use App\Models\User;
@@ -543,6 +544,127 @@ class DatabaseSeeder extends Seeder
                 'target_ids' => ['C0123456789abcdef0123456789abcdef'],
             ]);
             $ch->save();
+        }
+
+        // Seed multi-day upward growth samples on Gi1/0/22 so CapacityForecastService demonstrates days-to-80% projection
+        $growthRows = [];
+        for ($dayAgo = 7; $dayAgo >= 1; $dayAgo--) {
+            $sampleTime = now()->subDays($dayAgo)->startOfHour();
+            $util = round(74.2 - ($dayAgo * 1.4), 2);
+            $inBps = (int) round(1000 * 1_000_000 * ($util / 100.0));
+            $growthRows[] = [
+                'time' => $sampleTime,
+                'interface_id' => $ifCoreToThink->id,
+                'device_id' => $core->id,
+                'in_bps' => $inBps,
+                'out_bps' => (int) round($inBps * 0.4),
+                'util_pct' => $util,
+                'in_errors_delta' => 0,
+                'out_errors_delta' => 0,
+                'oper_status' => 1,
+            ];
+        }
+        InterfaceMetric::insert($growthRows);
+
+        // Seed Phase 4 Enterprise Application, Hardware Sensor & SSL Certificate Probes
+        $probeSeeds = [
+            [
+                'device_id' => $ad->id,
+                'name' => 'Active Directory Domain Controller (LDAPS)',
+                'probe_type' => 'tcp_service',
+                'service_category' => 'microsoft',
+                'target' => '10.0.1.10',
+                'port' => 636,
+                'status' => 'up',
+                'latency_ms' => 1.8,
+                'last_message' => 'TCP พอร์ต 636 พร้อมใช้งาน (1.8 ms)',
+            ],
+            [
+                'device_id' => $ad->id,
+                'name' => 'Internal Corporate DNS Primary',
+                'probe_type' => 'dns',
+                'service_category' => 'microsoft',
+                'target' => '10.0.1.10',
+                'port' => 53,
+                'status' => 'up',
+                'latency_ms' => 2.4,
+                'last_message' => 'DNS Resolve สำเร็จ -> 10.0.1.200 (2.4 ms)',
+            ],
+            [
+                'device_id' => $think->id,
+                'name' => 'SQL Server Production ERP',
+                'probe_type' => 'tcp_service',
+                'service_category' => 'database',
+                'target' => '10.0.1.9',
+                'port' => 1433,
+                'status' => 'up',
+                'latency_ms' => 3.1,
+                'last_message' => 'TCP พอร์ต 1433 พร้อมใช้งาน (3.1 ms)',
+            ],
+            [
+                'device_id' => $pve->id,
+                'name' => 'Proxmox VE Cluster Node API (pve)',
+                'probe_type' => 'proxmox_api',
+                'service_category' => 'virtualization',
+                'target' => '10.0.1.20',
+                'port' => 8006,
+                'status' => 'up',
+                'latency_ms' => 11.5,
+                'metrics' => ['cpu_pct' => 28.4, 'mem_pct' => 61.2, 'node_status' => 'online'],
+                'last_message' => 'Proxmox Node online · CPU 28.4% · RAM 61.2%',
+            ],
+            [
+                'device_id' => $idrac1->id,
+                'name' => 'Dell iDRAC9 Thermal, Fan & PSU Sensor',
+                'probe_type' => 'hardware_sensor',
+                'service_category' => 'hardware',
+                'target' => '10.0.1.52',
+                'port' => 161,
+                'status' => 'up',
+                'latency_ms' => 6.2,
+                'metrics' => ['temp_celsius' => 24.5, 'psu_status' => 'ok', 'fan_status' => 'ok'],
+                'last_message' => 'Inlet Temp 24.5 °C · PSU OK · Fan OK',
+            ],
+            [
+                'device_id' => $fw->id,
+                'name' => 'VPN SSL Portal (vpn.hq.local)',
+                'probe_type' => 'ssl_cert',
+                'service_category' => 'ssl',
+                'target' => 'vpn.hq.local',
+                'port' => 443,
+                'status' => 'warning',
+                'latency_ms' => 14.2,
+                'ssl_expires_at' => now()->addDays(12),
+                'ssl_days_remaining' => 12,
+                'ssl_issuer' => "Let's Encrypt",
+                'last_message' => "ใบรับรอง SSL เหลืออายุ 12 วัน (ผู้ออก: Let's Encrypt)",
+            ],
+            [
+                'device_id' => null,
+                'name' => 'ERP HTTPS Certificate (erp.hq.local)',
+                'probe_type' => 'ssl_cert',
+                'service_category' => 'ssl',
+                'target' => 'erp.hq.local',
+                'port' => 443,
+                'status' => 'up',
+                'latency_ms' => 9.6,
+                'ssl_expires_at' => now()->addDays(148),
+                'ssl_days_remaining' => 148,
+                'ssl_issuer' => 'DigiCert Inc',
+                'last_message' => 'ใบรับรอง SSL เหลืออายุ 148 วัน (ผู้ออก: DigiCert Inc)',
+            ],
+        ];
+
+        foreach ($probeSeeds as $ps) {
+            ServiceProbe::updateOrCreate(
+                ['name' => $ps['name']],
+                array_merge([
+                    'warn_days_before_expiry' => 30,
+                    'critical_days_before_expiry' => 7,
+                    'is_active' => true,
+                    'last_checked_at' => now()->subMinutes(2),
+                ], $ps)
+            );
         }
     }
 }

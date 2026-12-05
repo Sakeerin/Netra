@@ -235,6 +235,7 @@ export interface SharedPageProps {
         openAlerts: number;
         totalDevices: number;
         downDevices: number;
+        probeIssues?: number;
     };
     pollIntervalSec: number;
     flash: {

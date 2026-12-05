@@ -89,8 +89,8 @@ class NotificationChannelController extends Controller
             'severities' => $data['severities'],
             'notify_on_resolved' => (bool) ($data['notify_on_resolved'] ?? true),
             'cooldown_minutes' => (int) $data['cooldown_minutes'],
-            'quiet_hours_start' => $data['quiet_hours_start'] ?: null,
-            'quiet_hours_end' => $data['quiet_hours_end'] ?: null,
+            'quiet_hours_start' => ($data['quiet_hours_start'] ?? null) ?: null,
+            'quiet_hours_end' => ($data['quiet_hours_end'] ?? null) ?: null,
             'bypass_quiet_for_critical' => (bool) ($data['bypass_quiet_for_critical'] ?? true),
             'is_active' => (bool) ($data['is_active'] ?? true),
         ]);
@@ -113,8 +113,8 @@ class NotificationChannelController extends Controller
             'severities' => $data['severities'],
             'notify_on_resolved' => (bool) ($data['notify_on_resolved'] ?? true),
             'cooldown_minutes' => (int) $data['cooldown_minutes'],
-            'quiet_hours_start' => $data['quiet_hours_start'] ?: null,
-            'quiet_hours_end' => $data['quiet_hours_end'] ?: null,
+            'quiet_hours_start' => ($data['quiet_hours_start'] ?? null) ?: null,
+            'quiet_hours_end' => ($data['quiet_hours_end'] ?? null) ?: null,
             'bypass_quiet_for_critical' => (bool) ($data['bypass_quiet_for_critical'] ?? true),
             'is_active' => (bool) ($data['is_active'] ?? true),
         ]);

@@ -166,7 +166,7 @@ go test -v ./...
   - Live WebSocket patching via Laravel Reverb (`netra:listen-telemetry`) & animated traffic edges
   - Link Audit Table, Port/MAC/ARP Search, Device Detail Drawer with historical TimescaleDB charts
   - Alert Evaluator + LINE Messaging API Flex Message notifications, Webhook `groupId` discovery & Anti-Storm Aggregation
-- [ ] **Phase 4 — Enterprise Expansion**
+- [x] **Phase 4 — Enterprise Expansion**
   - Bandwidth Capacity & Headroom Forecasting, Automated Weekly Health PDF/LINE Reports, Proxmox/iDRAC/SSL Probes
 
 For complete architectural details, database DDL, SNMP OIDs, and correlation algorithms, see [netra_project_specification.md](./netra_project_specification.md).

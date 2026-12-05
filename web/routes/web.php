@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\CapacityController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\HealthReportController;
 use App\Http\Controllers\NotificationChannelController;
 use App\Http\Controllers\PortMacController;
+use App\Http\Controllers\ProbeController;
 use App\Http\Controllers\TopologyController;
 use Illuminate\Support\Facades\Route;
 
@@ -49,4 +52,20 @@ Route::middleware('auth')->group(function () {
     Route::put('/settings/notifications/{channel}', [NotificationChannelController::class, 'update'])->name('settings.notifications.update');
     Route::delete('/settings/notifications/{channel}', [NotificationChannelController::class, 'destroy'])->name('settings.notifications.destroy');
     Route::post('/settings/notifications/{channel}/test', [NotificationChannelController::class, 'sendTest'])->name('settings.notifications.test');
+
+    // Phase 4: Capacity & Headroom Forecasting
+    Route::get('/capacity', [CapacityController::class, 'index'])->name('capacity.index');
+
+    // Phase 4: Weekly Network Health Report (UI + Printable PDF + LINE Push)
+    Route::get('/reports/weekly', [HealthReportController::class, 'index'])->name('reports.weekly');
+    Route::get('/reports/weekly/export', [HealthReportController::class, 'exportPdfView'])->name('reports.weekly.export');
+    Route::post('/reports/weekly/send-line', [HealthReportController::class, 'sendLineNow'])->name('reports.weekly.send-line');
+
+    // Phase 4: Application, Hardware Sensor, Proxmox & SSL Certificate Probes
+    Route::get('/probes', [ProbeController::class, 'index'])->name('probes.index');
+    Route::post('/probes', [ProbeController::class, 'store'])->name('probes.store');
+    Route::put('/probes/{probe}', [ProbeController::class, 'update'])->name('probes.update');
+    Route::delete('/probes/{probe}', [ProbeController::class, 'destroy'])->name('probes.destroy');
+    Route::post('/probes/run-all', [ProbeController::class, 'runAll'])->name('probes.run-all');
+    Route::post('/probes/{probe}/run', [ProbeController::class, 'runNow'])->name('probes.run-now');
 });

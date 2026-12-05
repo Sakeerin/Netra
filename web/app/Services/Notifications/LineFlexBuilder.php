@@ -406,6 +406,101 @@ class LineFlexBuilder
         ];
     }
 
+    public function buildWeeklyHealthReportFlex(array $report): array
+    {
+        $avail = $report['score']['availability_pct'] ?? 100.0;
+        $grade = $report['score']['health_grade'] ?? 'A';
+        $headerColor = $avail >= 99.0 ? '#059669' : ($avail >= 95.0 ? '#D97706' : '#DC2626');
+
+        $reportUrl = rtrim((string) config('app.url', 'http://localhost:8000'), '/').'/reports/weekly';
+        $periodLabel = ($report['period']['start_date'] ?? '').' – '.($report['period']['end_date'] ?? '');
+
+        return [
+            'type' => 'flex',
+            'altText' => "📊 [Netra Weekly Health Report] ความพร้อมใช้งาน {$avail}% (เกรด {$grade}) รอบ {$periodLabel}",
+            'contents' => [
+                'type' => 'bubble',
+                'size' => 'mega',
+                'header' => [
+                    'type' => 'box',
+                    'layout' => 'vertical',
+                    'backgroundColor' => $headerColor,
+                    'paddingAll' => '14px',
+                    'contents' => [
+                        [
+                            'type' => 'text',
+                            'text' => '📊 NETRA WEEKLY HEALTH REPORT',
+                            'color' => '#FFFFFF',
+                            'weight' => 'bold',
+                            'size' => 'sm',
+                        ],
+                        [
+                            'type' => 'text',
+                            'text' => "สรุปสุขภาพเครือข่ายประจำสัปดาห์ ({$periodLabel})",
+                            'color' => '#ECFDF5',
+                            'size' => 'xs',
+                            'margin' => 'xs',
+                        ],
+                    ],
+                ],
+                'body' => [
+                    'type' => 'box',
+                    'layout' => 'vertical',
+                    'spacing' => 'sm',
+                    'paddingAll' => '16px',
+                    'contents' => [
+                        [
+                            'type' => 'text',
+                            'text' => "Availability {$avail}% (Grade {$grade})",
+                            'weight' => 'bold',
+                            'size' => 'lg',
+                            'color' => '#111827',
+                        ],
+                        $this->kvRow(
+                            'อุปกรณ์ออนไลน์',
+                            sprintf('%d / %d เครื่อง (เฉลี่ย %s ms)', $report['inventory']['up_devices'], $report['inventory']['total_devices'], $report['inventory']['avg_latency_ms']),
+                            true
+                        ),
+                        $this->kvRow(
+                            'เหตุขัดข้อง 7 วัน',
+                            sprintf('%d ครั้ง (Critical %d · MTTR %s นาที)', $report['incidents']['total_alerts_7d'], $report['incidents']['critical_alerts_7d'], $report['incidents']['mttr_minutes'])
+                        ),
+                        $this->kvRow(
+                            'พอร์ตเสี่ยงเต็ม',
+                            sprintf('%d พอร์ต (Uplink/Access ≥65%%)', $report['capacity']['at_risk_count']),
+                            $report['capacity']['at_risk_count'] > 0,
+                            $report['capacity']['at_risk_count'] > 0 ? '#D97706' : '#059669'
+                        ),
+                        $this->kvRow(
+                            'Probes / SSL',
+                            sprintf('ผิดปกติ %d · SSL ใกล้หมดอายุ %d ใบ', $report['probes']['unhealthy_probes'], $report['probes']['expiring_ssl_count']),
+                            ($report['probes']['unhealthy_probes'] + $report['probes']['expiring_ssl_count']) > 0,
+                            ($report['probes']['unhealthy_probes'] + $report['probes']['expiring_ssl_count']) > 0 ? '#DC2626' : '#059669'
+                        ),
+                    ],
+                ],
+                'footer' => [
+                    'type' => 'box',
+                    'layout' => 'vertical',
+                    'paddingAll' => '12px',
+                    'contents' => [
+                        [
+                            'type' => 'button',
+                            'style' => 'primary',
+                            'color' => '#0F172A',
+                            'height' => 'sm',
+                            'action' => [
+                                'type' => 'uri',
+                                'label' => 'เปิดรายงานฉบับเต็ม / พิมพ์ PDF',
+                                'uri' => $reportUrl,
+                            ],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+    }
+
     private function kvRow(string $label, string $value, bool $bold = false, string $valueColor = '#111827'): array
     {
         return [

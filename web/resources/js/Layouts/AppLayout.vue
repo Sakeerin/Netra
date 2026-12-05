@@ -6,6 +6,8 @@ import {
     Activity,
     Bell,
     Cable,
+    FileSpreadsheet,
+    Gauge,
     LayoutDashboard,
     LogOut,
     Network,
@@ -13,6 +15,7 @@ import {
     RefreshCw,
     Server,
     Settings,
+    ShieldCheck,
 } from 'lucide-vue-next';
 
 const props = withDefaults(
@@ -55,12 +58,20 @@ const navItems = computed(() => [
         badgeClass: 'bg-amber-500 text-slate-950',
     },
     {
-        label: 'อุปกรณ์เครือข่าย',
-        href: '/devices',
-        icon: Server,
-        active: currentUrl.value.startsWith('/devices'),
-        badge: navCounts.value.totalDevices > 0 ? navCounts.value.totalDevices : null,
-        badgeClass: navCounts.value.downDevices > 0 ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-300',
+        label: 'รายงานสุขภาพรายสัปดาห์',
+        href: '/reports/weekly',
+        icon: FileSpreadsheet,
+        active: currentUrl.value.startsWith('/reports/weekly'),
+        badge: null,
+        badgeClass: '',
+    },
+    {
+        label: 'Capacity & Headroom',
+        href: '/capacity',
+        icon: Gauge,
+        active: currentUrl.value.startsWith('/capacity'),
+        badge: null,
+        badgeClass: '',
     },
     {
         label: 'เครือข่าย: พอร์ต / MAC',
@@ -77,6 +88,22 @@ const navItems = computed(() => [
         active: currentUrl.value.startsWith('/topology'),
         badge: null,
         badgeClass: '',
+    },
+    {
+        label: 'อุปกรณ์เครือข่าย',
+        href: '/devices',
+        icon: Server,
+        active: currentUrl.value.startsWith('/devices'),
+        badge: navCounts.value.totalDevices > 0 ? navCounts.value.totalDevices : null,
+        badgeClass: navCounts.value.downDevices > 0 ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-300',
+    },
+    {
+        label: 'แอปพลิเคชัน / SSL / Sensors',
+        href: '/probes',
+        icon: ShieldCheck,
+        active: currentUrl.value.startsWith('/probes'),
+        badge: (navCounts.value.probeIssues ?? 0) > 0 ? (navCounts.value.probeIssues ?? 0) : null,
+        badgeClass: 'bg-amber-500/20 text-amber-300 border border-amber-500/40',
     },
     {
         label: 'ช่องทางแจ้งเตือน (LINE)',
